@@ -4,6 +4,9 @@
 壳是 Swift + WKWebView，里面跑的就是 Mini App 自己的 React 代码（打包成一个离线 `app.js`），
 `window.fishpocket` 的几个方法换成原生实现：存储走 UserDefaults，日历走 EventKit。
 
+> **下载不用登录**：安装包和截图都同步在公开仓库 [liudubin/my-days-releases](https://github.com/liudubin/my-days-releases/releases/tag/latest)，
+> 源码和签名密钥留在本仓库（私有）。
+>
 > 这台机器打不出 IPA（IPA 只能在 macOS + Xcode 上签出来）。这里准备好的是一个完整、校验过的 Xcode 工程，
 > 拷到 Mac 上跑一条命令就能出包。装机的 iPhone/iPad 需要 **iOS 17.0+**（Mini App 的样式用了 `color-mix()`，16.2 以前不支持）。
 
@@ -46,8 +49,8 @@ my-days-ios/
 
 工程自带 [.github/workflows/ipa.yml](.github/workflows/ipa.yml)，在 GitHub 的 macOS 机器上打包：
 
-1. 打开仓库的 **Actions → Build IPA → Run workflow**（`method` 保持 `unsigned`），等 1–2 分钟。
-2. 到 **Releases → CI 最新构建** 下载 `MyDays-unsigned.ipa`（直接链接：`releases/download/ci-latest/MyDays-unsigned.ipa`）。
+1. 打开仓库的 **Actions → Build IPA & APK → Run workflow**（`method` 保持 `unsigned`），等几分钟。
+2. 到公开仓库的 **[Releases → latest](https://github.com/liudubin/my-days-releases/releases/tag/latest)** 下载（或本仓库的 `ci-latest`，需登录）。
    Actions 页面底部的 Artifacts 是备用入口，账号 artifact 配额满时会跳过，不影响 Release。
 3. 未签名的 IPA 用 [Sideloadly](https://sideloadly.io) / [AltStore](https://altstore.io)（登录自己的 Apple ID 自动重签，免费账号 7 天）或 [TrollStore](https://github.com/opa334/TrollStore) 装到手机。
 
@@ -114,31 +117,9 @@ my-days-ios/
 - **拿 APK**：和 IPA 同一个 Release（`ci-latest`）里的 `MyDays-android.apk`。手机浏览器打开链接下载，
   点开安装时系统会拦一次「不允许安装未知应用」→ 按提示给浏览器开「允许安装未知应用」→ 再点一次就装上了（Android 8 起的标准流程，只需开一次）。
   下载完若提示「解析包出现问题」，多半是文件没下完整（GitHub 在国内网络不稳），重新下一遍。
-- **签名是固定的，而且不进代码**：第一次构建时 CI 自动生成一份 keystore 写进仓库 Secrets（`ANDROID_KEYSTORE_BASE64` 等 4 个），
-  之后每次都用它签，新版直接覆盖安装。要换成自己的 keystore（上架前）：仓库 Settings → Secrets and variables → Actions 覆盖那 4 个值
-  （`ANDROID_KEYSTORE_BASE64` = `base64 -i release.p12` 的输出，PKCS12 格式）。
-- **本地构建**：装 Android Studio，打开 `android/` 目录（先跑过 `./prepare.sh`），或命令行 `cd android && gradle wrapper && ./gradlew assembleDebug`。
-- **要求**：Android 8.0+（minSdk 26）；系统 WebView 要比较新（Chrome 111 以后，2023 年起自动更新）才有 `color-mix()` 和 View Transition，旧 WebView 会缺玻璃染色但不影响使用。
-- **自适应屏幕**（iOS 同样生效）：手机竖屏是原本的上下布局；宽 ≥ 700px（平板、折叠屏展开、横屏）改成两列——主卡固定在左、
-  列表在右滚、按钮挪到右下角；≤ 380px 的窄屏数字略小、边距收紧；横屏矮屏时数字按高度收缩。Android 上把 WebView 的
-  字体缩放固定为 100%，避免系统「字体大小」把大数字撑出卡片。
-
-## 自定义卡片
-
-点「···」或加号进编辑器：
-
-- **颜色**：六种色里自己挑一个，预览卡和开关即时跟着变；新建时默认给一个还没用过的颜色。
-- **每年重复**：生日、纪念日这类打开后，日子过了自动滚到下一年，倒数/已过天数按下一次算；通知也按下一次排。
-- 两端用的是同一份网页 bundle，所以 iOS / Android 功能一致。
-
-## 到日子的提醒
-
-列表一变（增删改、换设备时间），App 就把今天和以后的日子交给系统排提醒，当天 **早上 9:00** 弹一条「〈日子名〉— 就是今天」：
-
-- **iOS**：`UNUserNotificationCenter` 本地通知（最多 64 条待处理，这里用不满）。
-- **Android**：`AlarmManager.setAndAllowWhileIdle`（非精确，免 Android 12+ 的精确闹钟权限，9 点前后差几分钟）→ `AlarmReceiver` 发通知；重启后 `BootReceiver` 重排。Android 13+ 要通知权限。
-- 权限**第一次点屏幕时**才弹（系统要求权限请求来自用户手势；冷启动不弹，截图也干净）。拒绝就静默不排，去系统设置里开通知后下次同步自动生效。
-- 过去的日子不排；今天 9 点已过的也不排。
+- **签名是固定的**：keystore 在这个私有仓库里（`android/keystore/release.jks`，CI 第一次自动生成），每次都用它签，
+  新版直接覆盖安装。要换成自己的（上架前）：Settings → Secrets 配 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、
+  `ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`，自动改用。
 
 ## 120Hz（ProMotion）
 
