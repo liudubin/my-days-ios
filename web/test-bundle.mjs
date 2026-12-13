@@ -37,6 +37,18 @@ function load(code) {
 }
 
 try {
+  // 0. 源码静态检查：用到的 React hook 必须都 import 了（漏一个运行时就是白屏，renderToString 测首帧测不出来）
+  for (const file of ['app/App.jsx', 'app/saved.js']) {
+    const src = readFileSync(join(root, file), 'utf8');
+    const reactImport = (src.match(/import \{([^}]+)\} from 'react'/) || ['', ''])[1];
+    const imported = new Set(reactImport.split(',').map((x) => x.trim()));
+    // 只看真正的 React hook：排除本文件定义的（function useXxx）和从别的模块导入的
+    const defined = new Set(src.match(/function (use[A-Z][A-Za-z]*)\b/g)?.map((m) => m.slice(9)) || []);
+    const otherImports = new Set([...src.matchAll(/import \{([^}]+)\} from '(?!react')[^']+'/g)].flatMap((m) => m[1].split(',').map((x) => x.trim())));
+    const used = new Set([...(src.match(/\buse[A-Z][A-Za-z]*\b/g) || [])].filter((n) => !defined.has(n) && !otherImports.has(n)));
+    const missing = [...used].filter((name) => !imported.has(name));
+    check(`${file}: 用到的 hook 都已 import${missing.length ? '（缺 ' + missing.join(', ') + '）' : ''}`, missing.length === 0);
+  }
   // 1. 正式入口的 bundle
   const out = join(work, 'www');
   const result = bundleTs({ here, root, entry: 'web/entry.jsx', outDir: out });
