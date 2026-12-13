@@ -19,9 +19,11 @@ final class WebViewController: UIViewController, WKNavigationDelegate {
 
         webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = self
-        webView.isOpaque = false
-        webView.backgroundColor = .clear
-        webView.scrollView.backgroundColor = .clear
+        // 不透明 + 背景与页面 --paper 同色：少一层透明合成，120Hz 滚动时更省；加载前露出的也是这个色，不白闪。
+        let paper = UIColor(named: "PaperBackground")
+        webView.isOpaque = true
+        webView.backgroundColor = paper
+        webView.scrollView.backgroundColor = paper
         // 内容从 (0,0) 开始铺，安全区交给页面里的 env(safe-area-inset-*)
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.allowsBackForwardNavigationGestures = false

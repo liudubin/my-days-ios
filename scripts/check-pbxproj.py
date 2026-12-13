@@ -224,6 +224,8 @@ with open(os.path.join(ROOT, "MyDays", "Info.plist"), "rb") as f:
 for key in ["NSCalendarsFullAccessUsageDescription", "NSCalendarsUsageDescription", "UIApplicationSceneManifest", "UILaunchScreen"]:
     if key not in info:
         errors.append(f"Info.plist 缺 {key}")
+if info.get("CADisableMinimumFrameDurationOnPhone") is not True:
+    errors.append("Info.plist 缺 CADisableMinimumFrameDurationOnPhone=YES（否则 iPhone 上 WKWebView 被压在 60Hz）")
 if info.get("CFBundleDevelopmentRegion") != project.get("developmentRegion"):
     errors.append("developmentRegion 与 Info.plist 的 CFBundleDevelopmentRegion 不一致")
 

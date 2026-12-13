@@ -100,7 +100,18 @@ my-days-ios/
 | 加到日历 | 系统编辑器 | `EKEventEditViewController` 预填好，点「添加」才成功 |
 | 顶部导航 | 宿主的导航栏 | 无，页面从状态栏下开始（`shell.css` 处理安全区） |
 | 声音 | Web Audio 合成 | 同（跟随静音开关，`navigator.audioSession = ambient`） |
+| 帧率 | 宿主决定 | iPhone 上放开到屏幕最高刷新率（ProMotion 120Hz），见下 |
 | `canUse()` | 宿主决定 | 四个方法都返回 true |
+
+## 120Hz（ProMotion）
+
+Info.plist 里的 `CADisableMinimumFrameDurationOnPhone = YES` 去掉了 iOS 对 iPhone 默认的 60Hz 上限，
+在 ProMotion 机型（iPhone 13 Pro 起的 Pro 系列、iPad Pro）上，页面里的滚动、CSS 动画、`requestAnimationFrame`
+（数字跳动那种）都会跑到 120Hz；Mini App 的动画本来就是帧率无关的写法（rAF + transform/opacity 关键帧），不用改。
+静止时系统照旧自动降刷新率省电。
+
+真机验证：设置 → 辅助功能 → 动态效果 → 确认「限制帧速率」是关的；Xcode 跑 Debug 版，控制台会打印
+`[MyDays] 屏幕最高 120Hz`。
 
 ## 常见问题
 
