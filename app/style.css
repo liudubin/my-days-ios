@@ -31,6 +31,11 @@
   --danger: #c8322f;
   --danger-fill: #c8322f;
   --glass-glint: rgba(255, 255, 255, 0.6);
+  --sheen: rgba(255, 255, 255, 0.5);
+  --sheen-dim: rgba(255, 255, 255, 0.06);
+  --sheen-tail: rgba(255, 255, 255, 0.2);
+  --leaf: color-mix(in srgb, var(--tone) 70%, #1b1b3a);
+  --leaf-shade: rgba(0, 0, 0, 0.16);
   /* How strongly the day's colour stains the paper behind the glass. */
   --ambient: 1;
   color-scheme: light dark;
@@ -55,6 +60,11 @@
     --scrim: rgba(0, 0, 0, 0.46);
     --danger: #ff7b7f;
     --glass-glint: rgba(255, 255, 255, 0.26);
+    --sheen: rgba(255, 255, 255, 0.14);
+    --sheen-dim: rgba(255, 255, 255, 0.03);
+    --sheen-tail: rgba(255, 255, 255, 0.07);
+    --leaf: color-mix(in srgb, var(--tone) 70%, #000);
+    --leaf-shade: rgba(0, 0, 0, 0.3);
     --ambient: 0.55;
   }
 }
@@ -91,8 +101,9 @@ h1, p { margin: 0; }
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(46% 34% at 16% 10%, color-mix(in srgb, var(--tone) 26%, transparent) 0%, transparent 72%),
-    radial-gradient(40% 30% at 88% 28%, color-mix(in srgb, #ff8a5c 12%, transparent) 0%, transparent 72%),
+    radial-gradient(46% 32% at 16% 10%, color-mix(in srgb, var(--tone) 28%, transparent) 0%, transparent 72%),
+    radial-gradient(80% 40% at 64% 62%, color-mix(in srgb, var(--tone) 15%, transparent) 0%, transparent 74%),
+    radial-gradient(40% 30% at 90% 30%, color-mix(in srgb, #ff8a5c 12%, transparent) 0%, transparent 72%),
     radial-gradient(52% 40% at 50% 104%, color-mix(in srgb, #14b8a6 10%, transparent) 0%, transparent 72%);
   opacity: var(--ambient);
 }
@@ -100,6 +111,7 @@ h1, p { margin: 0; }
 /* The day in front: the one loud thing on the page, in its own colour, lit like a glass tile. */
 .hero {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   min-height: min(58dvh, 440px);
@@ -111,12 +123,21 @@ h1, p { margin: 0; }
     radial-gradient(90% 70% at 0% 100%, color-mix(in srgb, var(--tone) 55%, #1b0b4a) 0%, transparent 70%),
     linear-gradient(155deg, color-mix(in srgb, var(--tone) 82%, #fff) 0%, var(--tone) 46%, color-mix(in srgb, var(--tone) 78%, #12063a) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+    inset 0 -22px 34px -24px rgba(0, 0, 0, 0.28),
     0 2px 6px rgba(0, 0, 0, 0.08),
     0 30px 50px -28px color-mix(in srgb, var(--tone) 85%, transparent);
   animation: rise 0.5s var(--spring) both;
+}
+/* The reflection a glass slab carries across its upper half: wide, soft, gone by the middle. */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 1px 1px 42% 1px;
+  border-radius: 33px 33px 60% 60% / 33px 33px 36% 36%;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0));
+  pointer-events: none;
 }
 
 /* Rings from the corner, as a sun or a clock face would throw them. */
@@ -254,25 +275,53 @@ h1, p { margin: 0; }
 .rows li:nth-child(n + 4) { animation-delay: 0.2s; }
 
 .row {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 14px;
   width: 100%;
   padding: 12px 18px 12px 12px;
   text-align: left;
-  background: var(--glass);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(170%);
-  backdrop-filter: blur(var(--blur)) saturate(170%);
-  border-radius: 24px;
+  background:
+    linear-gradient(135deg, var(--sheen) 0%, var(--sheen-dim) 42%, transparent 58%, var(--sheen-tail) 100%),
+    color-mix(in srgb, var(--tone) 12%, var(--glass));
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(180%) brightness(1.04);
+  backdrop-filter: blur(var(--blur)) saturate(180%) brightness(1.04);
+  border-radius: 26px;
   box-shadow:
-    inset 0 1px 0 var(--glass-light),
-    inset 0 0 0 1px var(--glass-rim),
-    inset 0 -1px 0 var(--glass-shade),
+    inset 0 -14px 22px -14px rgba(0, 0, 0, 0.1),
     0 1px 2px var(--glass-drop),
-    0 12px 32px -18px var(--glass-far);
+    0 14px 34px -18px var(--glass-far);
   transition: transform 0.18s var(--spring);
 }
+/* The crown: a lit band across the top, the way light sits on a drop. */
+.row::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 2px;
+  height: 46%;
+  border-radius: 22px 22px 50% 50% / 22px 22px 26% 26%;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--glass-light) 72%, transparent), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+/* The rim: a gradient stroke, brightest along the top edge, faint at the sides, lit again underneath. */
+.row::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(to bottom, var(--glass-light), var(--glass-rim) 48%, var(--glass-rim));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
 .row:active { transform: scale(0.97); }
+.row:active::before { opacity: 0.6; }
 
 .leaf {
   flex: none;
@@ -283,7 +332,11 @@ h1, p { margin: 0; }
   border-radius: 15px;
   overflow: hidden;
   text-align: center;
-  background: color-mix(in srgb, var(--tone) 12%, var(--surface));
+  background: var(--leaf);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -10px 14px -8px var(--leaf-shade),
+    0 2px 6px -2px color-mix(in srgb, var(--tone) 60%, transparent);
 }
 
 .leaf i {
@@ -292,7 +345,7 @@ h1, p { margin: 0; }
   font-weight: 700;
   line-height: 19px;
   color: #fff;
-  background: var(--tone);
+  background: var(--leaf-shade);
   white-space: nowrap;
   overflow: hidden;
 }
@@ -304,7 +357,8 @@ h1, p { margin: 0; }
   font-family: var(--rounded);
   font-size: 22px;
   font-weight: 700;
-  color: color-mix(in srgb, var(--tone) 80%, var(--ink));
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
 }
 
 .row-title {
@@ -333,7 +387,7 @@ h1, p { margin: 0; }
   font-weight: 700;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: color-mix(in srgb, var(--tone) 85%, var(--ink));
+  color: var(--ink);
 }
 
 .empty {
@@ -434,17 +488,28 @@ h1, p { margin: 0; }
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: var(--glass);
+  background: color-mix(in srgb, var(--glass) 76%, transparent);
   color: var(--muted);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(170%);
-  backdrop-filter: blur(var(--blur)) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(180%) brightness(1.06);
+  backdrop-filter: blur(var(--blur)) saturate(180%) brightness(1.06);
   box-shadow:
-    inset 0 1px 0 var(--glass-light),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
     inset 0 0 0 1px var(--glass-rim),
-    inset 0 -1px 0 var(--glass-shade),
+    inset 0 -8px 12px -8px rgba(0, 0, 0, 0.1),
     0 1px 2px var(--glass-drop),
     0 10px 24px -14px var(--glass-far);
   transition: transform 0.18s var(--spring), color 0.2s ease;
+}
+.sound::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 2px;
+  height: 50%;
+  border-radius: 999px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--glass-glint) 70%, transparent), rgba(255, 255, 255, 0));
+  pointer-events: none;
 }
 .sound[aria-pressed="true"] { color: var(--ink); }
 .sound svg { width: 22px; height: 22px; }
@@ -514,6 +579,7 @@ h1, p { margin: 0; }
 
 .preview {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   min-height: 176px;
@@ -525,6 +591,18 @@ h1, p { margin: 0; }
   background:
     radial-gradient(90% 70% at 0% 100%, color-mix(in srgb, var(--tone) 55%, #1b0b4a) 0%, transparent 70%),
     linear-gradient(155deg, color-mix(in srgb, var(--tone) 82%, #fff) 0%, var(--tone) 46%, color-mix(in srgb, var(--tone) 78%, #12063a) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.2),
+    inset 0 -16px 24px -18px rgba(0, 0, 0, 0.26);
+}
+.preview::before {
+  content: "";
+  position: absolute;
+  inset: 1px 1px 44% 1px;
+  border-radius: 27px 27px 60% 60% / 27px 27px 34% 34%;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0));
+  pointer-events: none;
 }
 .preview .hero-rings { zoom: 0.6; }
 .preview-title {
