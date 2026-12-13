@@ -1,26 +1,35 @@
-// window.fishpocket 的独立 iOS 实现。
+// window.fishpocket 的独立实现，iOS 与 Android 共用这一份。
 // Mini App（App.jsx / saved.js）只认 window.fishpocket 这几个方法；Fish Pocket 宿主提供它们，
-// 这里改成经 WKScriptMessageHandler "fishpocket" 交给 Swift（Bridge.swift）处理：
-//   storage.get / storage.set / storage.onChange   → UserDefaults
-//   calendar.getEvents / calendar.addEvent         → EventKit
-// 页面侧只负责：编号、把 Date 变成时间戳（postMessage 不收 Date）、等回执。
+// 这里改成交给原生处理：
+//   iOS：      WKScriptMessageHandler "fishpocket"（Bridge.swift）
+//   Android：  addJavascriptInterface 暴露的 AndroidBridge.post(json)（Bridge.kt）
+//   storage.get / storage.set / storage.onChange   → UserDefaults / SharedPreferences
+//   calendar.getEvents / calendar.addEvent         → EventKit / CalendarContract
+// 页面侧只负责：编号、把 Date 变成时间戳（两端的消息体都不收 Date）、等回执。
+// 两端都用 window.__fp.resolve(id, value) / reject(id, error) 回执，所以 Promise 这边完全一样。
 (function () {
   'use strict';
 
-  var port = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.fishpocket;
+  var ios = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.fishpocket);
+  var android = typeof window.AndroidBridge !== 'undefined' && typeof window.AndroidBridge.post === 'function';
   var seq = 0;
   var pending = {};
   var listeners = [];
 
+  function send(message) {
+    if (ios) window.webkit.messageHandlers.fishpocket.postMessage(message);
+    else if (android) window.AndroidBridge.post(JSON.stringify(message));
+  }
+
   function call(method, args) {
     return new Promise(function (resolve, reject) {
-      if (!port) {
+      if (!ios && !android) {
         reject({ code: 'unavailable', message: 'native bridge missing' });
         return;
       }
       var id = ++seq;
       pending[id] = { resolve: resolve, reject: reject };
-      port.postMessage({ id: id, method: method, args: args });
+      send({ id: id, method: method, args: args });
     });
   }
 

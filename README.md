@@ -11,7 +11,8 @@
 
 ```
 my-days-ios/
-├── .github/workflows/ipa.yml   GitHub Actions：在云端 macOS 上打 IPA（见下文）
+├── .github/workflows/ipa.yml   GitHub Actions：云端 macOS 打 IPA + 截图，Ubuntu 打 APK（见下文）
+├── android/                    Android 工程（Gradle KTS + Kotlin；www 与图标不进仓库，由 prepare.sh / CI 生成）
 ├── MyDays.xcodeproj/           Xcode 工程（含共享 scheme，命令行 -scheme MyDays 可用）
 ├── MyDays/
 │   ├── App.swift               入口
@@ -102,6 +103,19 @@ my-days-ios/
 | 声音 | Web Audio 合成 | 同（跟随静音开关，`navigator.audioSession = ambient`） |
 | 帧率 | 宿主决定 | iPhone 上放开到屏幕最高刷新率（ProMotion 120Hz），见下 |
 | `canUse()` | 宿主决定 | 四个方法都返回 true |
+
+## Android 版
+
+同一个壳思路换到 Android：Kotlin + `WebView`，加载打进 assets 的同一份 `www/`；`window.fishpocket` 由
+`android/app/src/main/java/com/example/mydays/Bridge.kt` 用 `addJavascriptInterface` 实现（存储 → SharedPreferences，
+日历 → `CalendarContract` 查询 / 系统「新建日程」Intent），回执协议与 iOS 完全一致，页面代码一行不改。
+
+- **拿 APK**：和 IPA 同一个 Release（`ci-latest`）里的 `MyDays-android.apk`，直接安装（需允许「安装未知来源应用」）。
+  默认用 CI 自动生成的 key 签名——装得上、能用，只是每次构建的 key 不同，覆盖安装会提示卸载旧版。
+- **正式签名**（要上架或想覆盖安装）：仓库 Settings → Secrets 配 `ANDROID_KEYSTORE_BASE64`（`base64 -i release.keystore`）、
+  `ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`，之后自动改用正式签名。
+- **本地构建**：装 Android Studio，打开 `android/` 目录（先跑过 `./prepare.sh`），或命令行 `cd android && gradle wrapper && ./gradlew assembleDebug`。
+- **要求**：Android 8.0+（minSdk 26）；系统 WebView 要比较新（Chrome 111 以后，2023 年起自动更新）才有 `color-mix()` 和 View Transition，旧 WebView 会缺玻璃染色但不影响使用。
 
 ## 120Hz（ProMotion）
 

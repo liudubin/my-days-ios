@@ -1,4 +1,4 @@
-name: Build IPA
+name: Build IPA & APK
 
 # 在 GitHub 的 macOS 机器上把「我的倒数日」打成 .ipa，不需要自己有 Mac。
 #
@@ -152,10 +152,77 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  android:
+    # Android 版：Kotlin + WebView 壳，GitHub 的 Ubuntu 机器上 Gradle 出 APK。
+    # 默认用 CI 自动生成的 debug key 签（装得上、不能上架）；配了下面四个 secret 就用正式签名。
+    name: Build APK (Android)
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 打 web bundle、图标，放进 assets
+        run: |
+          set -eu
+          ( cd web && npm install && node build.mjs && node test-bundle.mjs )
+          node scripts/make-icons.mjs
+          mkdir -p android/app/src/main/assets
+          rm -rf android/app/src/main/assets/www
+          cp -r MyDays/www android/app/src/main/assets/www
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - name: 解出正式签名（配置了 secrets 时）
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
+        run: |
+          set -eu
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          {
+            echo "MYDAYS_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore"
+            echo "MYDAYS_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+            echo "MYDAYS_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+            echo "MYDAYS_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Gradle assembleRelease
+        working-directory: android
+        run: |
+          set -eu
+          gradle wrapper --gradle-version 8.10.2 --distribution-type bin
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: 收集 APK
+        run: |
+          set -eu
+          cp android/app/build/outputs/apk/release/app-release.apk MyDays-android.apk
+          ls -la MyDays-android.apk
+
+      - name: APK 发到 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'ci-latest' }}
+          files: MyDays-android.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   screenshots:
     # 在模拟器里真跑一遍，亮色暗色各截一张，发到同一个 Release——不用装到手机就能看效果。
     name: Screenshots (iOS Simulator)
-    needs: build
+    needs: [build, android]
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4

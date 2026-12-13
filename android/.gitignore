@@ -1,0 +1,13 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+# 由 web/build.mjs 生成，CI 与 prepare.sh 会放进来
+app/src/main/assets/www/
+# 图标由 scripts/make-icons.mjs 生成
+app/src/main/res/mipmap-*/
+app/src/main/res/drawable/ic_launcher_background.xml

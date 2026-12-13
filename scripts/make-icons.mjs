@@ -5,11 +5,13 @@
 // 所以这里用纯 JS 按 icon.svg 的几何逐像素算有向距离（SDF），2×2 超采样抗锯齿，
 // 自己编码 PNG（Node 自带 zlib）。icon.png 只有 360px，放大到 1024 会糊，不能用。
 //
-//   node scripts/make-icons.mjs      → MyDays/Assets.xcassets/AppIcon.appiconset/*.png + Contents.json
+//   node scripts/make-icons.mjs      → iOS：MyDays/Assets.xcassets/AppIcon.appiconset/*.png + Contents.json
+//                                     → Android：android/app/src/main/res/mipmap-*/ic_launcher*.png（有 android/ 目录时）
 //                                     + icons/icon-1024.png（看效果用）
 //
 // iOS 图标不能带 alpha，全部输出 RGB；圆角由 iOS 自己加，这里给全出血正方形。
-import { mkdirSync, writeFileSync } from 'node:fs';
+// Android 的 adaptive foreground 要透明底（RGBA），主体缩到画布的 66%，其余交给系统裁形。
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
@@ -133,26 +135,28 @@ function renderBase() {
 }
 
 // ---------- 面积平均缩放（任意比例） ----------
-function resize(src, sw, sh, dw, dh) {
-  const out = new Uint8Array(dw * dh * 3);
+function resize(src, sw, sh, dw, dh, bpp = 3) {
+  const out = new Uint8Array(dw * dh * bpp);
   const sx = sw / dw, sy = sh / dh;
   for (let dy = 0; dy < dh; dy++) {
     const y0 = dy * sy, y1 = y0 + sy;
     for (let dx = 0; dx < dw; dx++) {
       const x0 = dx * sx, x1 = x0 + sx;
-      let r = 0, g = 0, b = 0, ws = 0;
+      const acc = new Float64Array(bpp);
+      let ws = 0;
       for (let y = Math.floor(y0); y < y1 && y < sh; y++) {
         const wy = Math.min(y + 1, y1) - Math.max(y, y0);
         if (wy <= 0) continue;
         for (let x = Math.floor(x0); x < x1 && x < sw; x++) {
           const wx = Math.min(x + 1, x1) - Math.max(x, x0);
           if (wx <= 0) continue;
-          const w = wx * wy, i = (y * sw + x) * 3;
-          r += src[i] * w; g += src[i + 1] * w; b += src[i + 2] * w; ws += w;
+          const w = wx * wy, i = (y * sw + x) * bpp;
+          for (let k = 0; k < bpp; k++) acc[k] += src[i + k] * w;
+          ws += w;
         }
       }
-      const o = (dy * dw + dx) * 3;
-      out[o] = Math.round(r / ws); out[o + 1] = Math.round(g / ws); out[o + 2] = Math.round(b / ws);
+      const o = (dy * dw + dx) * bpp;
+      for (let k = 0; k < bpp; k++) out[o + k] = Math.round(acc[k] / ws);
     }
   }
   return out;
@@ -176,14 +180,15 @@ function chunk(type, data) {
   const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(body));
   return Buffer.concat([len, body, crc]);
 }
-function encodePNG(w, h, rgb) {
+function encodePNG(w, h, rgb, alpha = false) {
+  const bpp = alpha ? 4 : 3, stride = w * bpp + 1;
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4);
-  ihdr[8] = 8; ihdr[9] = 2; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0; // 8bit RGB, no interlace
-  const raw = Buffer.alloc((w * 3 + 1) * h);
+  ihdr[8] = 8; ihdr[9] = alpha ? 6 : 2; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0; // 8bit RGB/RGBA, no interlace
+  const raw = Buffer.alloc(stride * h);
   for (let y = 0; y < h; y++) {
-    raw[y * (w * 3 + 1)] = 0; // filter: none
-    Buffer.from(rgb.buffer, y * w * 3, w * 3).copy(raw, y * (w * 3 + 1) + 1);
+    raw[y * stride] = 0; // filter: none
+    Buffer.from(rgb.buffer, y * w * bpp, w * bpp).copy(raw, y * stride + 1);
   }
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -192,6 +197,52 @@ function encodePNG(w, h, rgb) {
     chunk('IEND', Buffer.alloc(0)),
   ]);
 }
+
+// ---------- Android adaptive foreground：只要卡片本身，透明底，卡片对角缩进 61% 安全区圆（约画布 45% 宽，四角不圆裁） ----------
+function sampleForeground(x, y, size) {
+  const u = (x / size) * BASE, v = (y / size) * BASE;
+  const X = 512 + (u - 512) / 0.78, Y = 512 + (v - 512) / 0.78;
+  const dx = X - 512, dy = Y - 512;
+  const qx = 512 + dx * cosR - dy * sinR;
+  const qy = 512 + dx * sinR + dy * cosR;
+  const col = [0, 0, 0, 0];
+  overAlpha(col, [0x1b, 0x1f, 0x7a], 0.28 * cov(sdRoundRect(qx, qy, 222, 254, 580, 610, 128)));
+  const leaf = sdRoundRect(qx, qy, 222, 226, 580, 610, 128);
+  overAlpha(col, WHITE, cov(leaf));
+  overAlpha(col, [0xff, 0x6b, 0x4a], cov(Math.max(leaf, sdRoundRect(qx, qy, 222, 226, 580, 168, 0))));
+  overAlpha(col, WHITE, cov(sdCircle(qx, qy, 400, 310, 30)));
+  overAlpha(col, WHITE, cov(sdCircle(qx, qy, 624, 310, 30)));
+  overAlpha(col, [0x33, 0x40, 0xd6], cov(Math.min(
+    sdSegment(qx, qy, 402, 506, 622, 506, 42), sdSegment(qx, qy, 622, 506, 486, 740, 42),
+  )));
+  return col; // RGB 已按 alpha 归一（直通色），第四位是 0–255 的 alpha
+}
+function overAlpha(dst, rgb, a) {
+  if (a <= 0) return;
+  const sa = a, da = dst[3] / 255, oa = sa + da * (1 - sa);
+  if (oa <= 0) return;
+  for (let i = 0; i < 3; i++) dst[i] = (rgb[i] * sa + dst[i] * da * (1 - sa)) / oa;
+  dst[3] = oa * 255;
+}
+function renderForeground(size) {
+  const out = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let r = 0, g = 0, b = 0, a = 0;
+      for (const [ox, oy] of [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) {
+        const c = sampleForeground(x + ox, y + oy, size);
+        const ca = c[3] / 255;
+        r += c[0] * ca; g += c[1] * ca; b += c[2] * ca; a += ca;
+      }
+      const i = (y * size + x) * 4;
+      if (a > 0) { out[i] = Math.round(r / a); out[i + 1] = Math.round(g / a); out[i + 2] = Math.round(b / a); }
+      out[i + 3] = Math.round((a / 4) * 255);
+    }
+  }
+  return out;
+}
+const ANDROID_RES = join(root, 'android', 'app', 'src', 'main', 'res');
+const ANDROID_DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
 
 // ---------- 尺寸表（传统多尺寸 AppIcon，Xcode 13–16 都认） ----------
 const SPEC = [
@@ -231,4 +282,34 @@ const images = SPEC.map(([idiom, size, scale]) => {
 writeFileSync(join(appiconset, 'Contents.json'), JSON.stringify({ images, info: { author: 'xcode', version: 1 } }, null, 2) + '\n');
 writeFileSync(join(previewDir, 'icon-1024.png'), encodePNG(BASE, BASE, base));
 console.log(`✓ 写入 ${cache.size} 个 PNG + Contents.json → ${appiconset}`);
-console.log(`✓ 预览 → ${join(previewDir, 'icon-1024.png')}（${Date.now() - started} ms）`);
+console.log(`✓ 预览 → ${join(previewDir, 'icon-1024.png')}`);
+
+if (existsSync(join(root, 'android', 'app', 'src', 'main'))) {
+  const FG = 432; // 108dp × 4（xxxhdpi），其余密度从它缩
+  const fg = renderForeground(FG);
+  for (const [dpi, scale] of Object.entries(ANDROID_DENSITIES)) {
+    const dir = join(ANDROID_RES, `mipmap-${dpi}`);
+    mkdirSync(dir, { recursive: true });
+    const legacy = Math.round(48 * scale), fgSize = Math.round(108 * scale);
+    writeFileSync(join(dir, 'ic_launcher.png'), encodePNG(legacy, legacy, resize(base, BASE, BASE, legacy, legacy, 3), false));
+    writeFileSync(join(dir, 'ic_launcher_foreground.png'), encodePNG(fgSize, fgSize, fgSize === FG ? fg : resize(fg, FG, FG, fgSize, fgSize, 4), true));
+  }
+  const anydpi = join(ANDROID_RES, 'mipmap-anydpi-v26');
+  mkdirSync(anydpi, { recursive: true });
+  writeFileSync(join(anydpi, 'ic_launcher.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>
+`);
+  const drawable = join(ANDROID_RES, 'drawable');
+  mkdirSync(drawable, { recursive: true });
+  writeFileSync(join(drawable, 'ic_launcher_background.xml'), `<?xml version="1.0" encoding="utf-8"?>
+<!-- icon.svg 的天空：左上 #8FA2FF → #4F6BFF → 右下 #3038C8 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="300" android:startColor="#8FA2FF" android:centerColor="#4F6BFF" android:endColor="#3038C8" android:type="linear" />
+</shape>
+`);
+  console.log(`✓ Android 图标 → ${ANDROID_RES}`);
+}
+console.log(`✓ 完成（${Date.now() - started} ms）`);
