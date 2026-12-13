@@ -266,15 +266,13 @@ jobs:
     # 带 repo 权限的 RELEASE_TOKEN；没配就跳过（scripts/publish.py 也可以在本机手动跑）。
     name: Sync to public downloads
     needs: [build, android]
-    if: ${{ env.RELEASE_TOKEN != '' }}
     runs-on: ubuntu-latest
-    env:
-      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/publish.py
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          ALLOW_SKIP: "1"
 
   screenshots:
     # 在模拟器里真跑一遍，亮色暗色各截一张，发到同一个 Release——不用装到手机就能看效果。

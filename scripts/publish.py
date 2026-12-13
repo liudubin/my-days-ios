@@ -27,14 +27,25 @@ def token():
     t = os.environ.get("GH_TOKEN")
     if t:
         return t
-    cred = open(os.path.expanduser("~/.git-credentials")).read()
+    path = os.path.expanduser("~/.git-credentials")
+    if not os.path.exists(path):
+        if os.environ.get("ALLOW_SKIP"):
+            print("没有 RELEASE_TOKEN，跳过同步到公开仓库")
+            sys.exit(0)
+        sys.exit("找不到 ~/.git-credentials：设 GH_TOKEN")
+    cred = open(path).read()
     m = re.search(r"https://[^:]+:([^@]+)@github\.com", cred)
     if not m:
+        if os.environ.get("ALLOW_SKIP"):
+            print("没有 RELEASE_TOKEN，跳过同步到公开仓库（在仓库 Secrets 配一个带 repo 权限的 token 即可自动同步）")
+            sys.exit(0)
         sys.exit("找不到 GitHub token：设 GH_TOKEN 或检查 ~/.git-credentials")
     return m.group(1)
 
 
 T = token()
+if T is None:
+    sys.exit(0)
 H = {"Authorization": f"token {T}", "Accept": "application/vnd.github+json", "User-Agent": "my-days-publish"}
 
 
