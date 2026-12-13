@@ -16,3 +16,6 @@ web/test-entry.jsx
 
 # DSH 自动生成的项目记忆
 .dsh-project-memory/
+
+# CI 截图（Release 里有）
+shots/

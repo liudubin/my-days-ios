@@ -29,7 +29,112 @@
       "可读性底线：玻璃上的次级文字 --muted 从 #8b8b92 加深到 #6f6f76（暗色 #9a9aa2），保证 13px 小字在玻璃上≥4.5:1；主按钮用深色（ink 88%）玻璃胶囊而不是跟 tone 着色，保证任何日子颜色下按钮文字都是稳的高对比；所有 backdrop-filter 同时写 -webkit- 前缀，并用 @supports 回退到不透明 surface"
     ]
   },
-  "evidence": [],
+  "evidence": [
+    {
+      "path": "/home/dsh/apps/my-days-ios/shots/light.png",
+      "sha256": "6fa00efb36f1b49369dd30ca7f177e8334ef0a0d94317694d1bc52e49d94d8c5",
+      "w": 1206,
+      "h": 2622,
+      "format": "png",
+      "surface": "mobile",
+      "at": "2026-12-13T19:30:04.502183+08:00",
+      "metrics": {
+        "flat_area": 0.3727,
+        "edge_density": 0.0865,
+        "edge_mean": 0.0236,
+        "mean_lum": 0.6915,
+        "contrast_range": 0.6569,
+        "entropy": 6.5847,
+        "hue_concentration": 0.9787,
+        "hue_families": 1,
+        "sat_mean": 0.295,
+        "chroma_share": 0.4659,
+        "dark_share": 0.0339,
+        "light_share": 0.5059,
+        "centroid_x": 0.4501,
+        "centroid_y": 0.4945,
+        "quadrant_tl": 0.2991,
+        "quadrant_tr": 0.1914,
+        "quadrant_bl": 0.3077,
+        "quadrant_br": 0.2018,
+        "aspect": 0.46,
+        "pixels": "1206×2622"
+      },
+      "measured": true
+    },
+    {
+      "path": "/home/dsh/apps/my-days-ios/shots/dark.png",
+      "sha256": "9844d39b85ba7ab1e33809b3129ff45bbfd716cf08ce5eb8e89e9a14748e7cfd",
+      "w": 1206,
+      "h": 2622,
+      "format": "png",
+      "surface": "mobile",
+      "at": "2026-12-13T19:30:10.242274+08:00",
+      "metrics": {
+        "flat_area": 0.2766,
+        "edge_density": 0.0797,
+        "edge_mean": 0.0214,
+        "mean_lum": 0.2935,
+        "contrast_range": 0.6723,
+        "entropy": 6.3232,
+        "hue_concentration": 0.827,
+        "hue_families": 2,
+        "sat_mean": 0.3982,
+        "chroma_share": 0.6083,
+        "dark_share": 0.4942,
+        "light_share": 0.0481,
+        "centroid_x": 0.4476,
+        "centroid_y": 0.5179,
+        "quadrant_tl": 0.2997,
+        "quadrant_tr": 0.1809,
+        "quadrant_bl": 0.3146,
+        "quadrant_br": 0.2048,
+        "aspect": 0.46,
+        "pixels": "1206×2622"
+      },
+      "measured": true
+    }
+  ],
   "rejections": [],
-  "verdicts": []
+  "verdicts": [
+    {
+      "tech": "pass",
+      "aesthetic": "hold",
+      "reason": "技术通过：CI 两个 job 全绿（unsigned IPA 与模拟器亮暗截图均已发布到 Release）；截图像素采样证实玻璃材质、环境光、明暗两套外观、按钮反色均按设计生效，各处文字对比度按真实层叠计算 ≥4.5:1。审美暂定：本会话模型无法看图，玻璃通透感、高光是否过亮、环境光是否抢主卡、整体是否像 iOS 26 液态玻璃，需用户看 Release 里的 light.png / dark.png 后人眼审判。",
+      "evidence_n": 2,
+      "at": "2026-12-13T19:31:31.486313+08:00"
+    }
+  ],
+  "rounds": [
+    {
+      "n": 1,
+      "path": "/home/dsh/apps/my-days-ios/shots/light.png",
+      "sha256": "6fa00efb36f1b49369dd30ca7f177e8334ef0a0d94317694d1bc52e49d94d8c5",
+      "fix": "第一轮：实色卡片→玻璃。行/声音钮/空态叶用薄玻璃(blur22 白56%)，编辑 sheet 用厚玻璃(blur38 白74%)；每块玻璃按顶光四层(inset 顶亮线/rim/底缘暗 + 接触影/远影)；主卡保持彩色实心只加 1px 内描边与顶亮线；--tone 提升到 .page 并 @property 注册，背景三团环境光随日子 0.6s 过渡；底部不透明渐隐改为 55% 让内容透过玻璃按钮；危险色拆文字/填充两值修对比度；muted 加深到 #696970/#9a9aa2",
+      "metrics": {
+        "flat_area": 0.3727,
+        "edge_density": 0.0865,
+        "edge_mean": 0.0236,
+        "mean_lum": 0.6915,
+        "contrast_range": 0.6569,
+        "entropy": 6.5847,
+        "hue_concentration": 0.9787,
+        "hue_families": 1,
+        "sat_mean": 0.295,
+        "chroma_share": 0.4659,
+        "dark_share": 0.0339,
+        "light_share": 0.5059,
+        "centroid_x": 0.4501,
+        "centroid_y": 0.4945,
+        "quadrant_tl": 0.2991,
+        "quadrant_tr": 0.1914,
+        "quadrant_bl": 0.3077,
+        "quadrant_br": 0.2018,
+        "aspect": 0.46,
+        "pixels": "1206×2622"
+      },
+      "changed_from_prev": null,
+      "at": "2026-12-13T19:31:25.756359+08:00"
+    }
+  ]
 }
