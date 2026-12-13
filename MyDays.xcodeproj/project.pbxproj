@@ -1,0 +1,418 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+		00C45FD35CB0F9C5F764F070 = {
+			isa = PBXGroup;
+			children = (
+				38A007151ABE87CC01A5B6E9,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		041C7A13458B02511123F182 = {
+			isa = PBXBuildFile;
+			fileRef = 26A76CAD38B9CA043ED0103B;
+		};
+		0E8A3AD980EC179856012B7E = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = ACEA347C8CDD29A012FDEB0F;
+			buildPhases = (
+				1CDF2F71A52B082132B04DFF,
+				CF5BDB0BEAFE176F9629192A,
+				C02F1309AF4906C92F1EAD44,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MyDays;
+			productName = MyDays;
+			productReference = 38A007151ABE87CC01A5B6E9;
+			productType = com.apple.product-type.application;
+		};
+		1C87FD8DBA6F969D89DFA2AA = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.strings;
+			path = en.lproj/InfoPlist.strings;
+			sourceTree = "<group>";
+			name = en;
+		};
+		1CDF2F71A52B082132B04DFF = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B9C403920B28F9FD8D0F286F,
+				2BF8F214E2A987820F546059,
+				85C99DFF4D09D6695680FEB6,
+				B475BA167424402FC4C78738,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1E0DDAF384B911BF23BC77ED = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = 1;
+				GENERATE_INFOPLIST_FILE = 0;
+				INFOPLIST_FILE = MyDays/Info.plist;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = 1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.mydays;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = 1;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		26A76CAD38B9CA043ED0103B = {
+			isa = PBXFileReference;
+			lastKnownFileType = wrapper.framework;
+			name = WebKit.framework;
+			path = System/Library/Frameworks/WebKit.framework;
+			sourceTree = SDKROOT;
+		};
+		2BF8F214E2A987820F546059 = {
+			isa = PBXBuildFile;
+			fileRef = A27D50804CA3E8D24894A64F;
+		};
+		38A007151ABE87CC01A5B6E9 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = MyDays.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		415FB8DAD912F1C8A212C22F = {
+			isa = PBXBuildFile;
+			fileRef = 4235DA1A60BAB8AD96EB49D1;
+		};
+		4235DA1A60BAB8AD96EB49D1 = {
+			isa = PBXVariantGroup;
+			children = (
+				517031A837BA474CBE95699D,
+				45C242AF25BA4F6D09061DCD,
+				1C87FD8DBA6F969D89DFA2AA,
+				A0EC38A4FF83B02B35FBE375,
+				DB1CF57E1190A76A17F36064,
+				CBF8A1AA8B462A7EB1D81AFB,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		45C242AF25BA4F6D09061DCD = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.strings;
+			path = zh-Hant.lproj/InfoPlist.strings;
+			sourceTree = "<group>";
+			name = zh-Hant;
+		};
+		47723DA43B68F666A390932B = {
+			isa = PBXBuildFile;
+			fileRef = 980AD03DEFA2CCD5311B8460;
+		};
+		4BE435CBFF331D86C121EEE5 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = App.swift;
+			sourceTree = "<group>";
+		};
+		517031A837BA474CBE95699D = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.strings;
+			path = zh-Hans.lproj/InfoPlist.strings;
+			sourceTree = "<group>";
+			name = zh-Hans;
+		};
+		5CC04CECDEBC595AC2B0D08B = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = Bridge.swift;
+			sourceTree = "<group>";
+		};
+		664D9EC20B8AE0F716BA0782 = {
+			isa = PBXBuildFile;
+			fileRef = F3EAA33C3B0DD58D2683F038;
+		};
+		8181ED626119F45E50A2C126 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = WebViewController.swift;
+			sourceTree = "<group>";
+		};
+		85C99DFF4D09D6695680FEB6 = {
+			isa = PBXBuildFile;
+			fileRef = 8181ED626119F45E50A2C126;
+		};
+		877A6BA951A2EA0025A2ABE8 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = 0;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = 1;
+				CLANG_ANALYZER_NONNULL = 1;
+				CLANG_ENABLE_MODULES = 1;
+				CLANG_ENABLE_OBJC_ARC = 1;
+				COPY_PHASE_STRIP = 0;
+				ENABLE_STRICT_OBJC_MSGSEND = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = 1;
+				GCC_DYNAMIC_NO_PIC = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_FAST_MATH = 1;
+				SDKROOT = iphoneos;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = 1;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = 1;
+			};
+			name = Debug;
+		};
+		959134B361DD7E21ADEA3164 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = 0;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = 1;
+				CLANG_ANALYZER_NONNULL = 1;
+				CLANG_ENABLE_MODULES = 1;
+				CLANG_ENABLE_OBJC_ARC = 1;
+				COPY_PHASE_STRIP = 0;
+				ENABLE_STRICT_OBJC_MSGSEND = 1;
+				ENABLE_USER_SCRIPT_SANDBOXING = 1;
+				GCC_DYNAMIC_NO_PIC = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_FAST_MATH = 1;
+				SDKROOT = iphoneos;
+				DEBUG_INFORMATION_FORMAT = dwarf-with-dsym;
+				ENABLE_NS_ASSERTIONS = 0;
+				MTL_ENABLE_DEBUG_INFO = 0;
+				VALIDATE_PRODUCT = 1;
+			};
+			name = Release;
+		};
+		980AD03DEFA2CCD5311B8460 = {
+			isa = PBXFileReference;
+			lastKnownFileType = wrapper.framework;
+			name = EventKit.framework;
+			path = System/Library/Frameworks/EventKit.framework;
+			sourceTree = SDKROOT;
+		};
+		98F54143AB4E86B28C3AFEE0 = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					0E8A3AD980EC179856012B7E = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = EF518AB9E379FA8088ED7FA6;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = zh-Hans;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				zh-Hans,
+				zh-Hant,
+				ja,
+				ko,
+				es,
+				base,
+			);
+			mainGroup = DF891E785808226D241F246E;
+			productRefGroup = 00C45FD35CB0F9C5F764F070;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0E8A3AD980EC179856012B7E,
+			);
+		};
+		A0EC38A4FF83B02B35FBE375 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.strings;
+			path = ja.lproj/InfoPlist.strings;
+			sourceTree = "<group>";
+			name = ja;
+		};
+		A1EFC270D4D6011185E1BD4D = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = 1;
+				GENERATE_INFOPLIST_FILE = 0;
+				INFOPLIST_FILE = MyDays/Info.plist;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = 1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.mydays;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = 1;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		A27D50804CA3E8D24894A64F = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = SceneDelegate.swift;
+			sourceTree = "<group>";
+		};
+		ACEA347C8CDD29A012FDEB0F = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1E0DDAF384B911BF23BC77ED,
+				A1EFC270D4D6011185E1BD4D,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		ADCF10F76EBF2A74473E9DC4 = {
+			isa = PBXGroup;
+			children = (
+				4BE435CBFF331D86C121EEE5,
+				A27D50804CA3E8D24894A64F,
+				8181ED626119F45E50A2C126,
+				5CC04CECDEBC595AC2B0D08B,
+				B2B4367B873474FE1C68712A,
+				F3EAA33C3B0DD58D2683F038,
+				4235DA1A60BAB8AD96EB49D1,
+				C098EA0D39C96A4201DF5255,
+				00C45FD35CB0F9C5F764F070,
+				ED2F3B048716C9DC7573911C,
+			);
+			path = MyDays;
+			sourceTree = "<group>";
+		};
+		B2B4367B873474FE1C68712A = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder.assetcatalog;
+			path = Assets.xcassets;
+			sourceTree = "<group>";
+		};
+		B475BA167424402FC4C78738 = {
+			isa = PBXBuildFile;
+			fileRef = 5CC04CECDEBC595AC2B0D08B;
+		};
+		B910BD7834E3A1CDB95919AF = {
+			isa = PBXBuildFile;
+			fileRef = F9A99F79CCDDB4B898FE1949;
+		};
+		B9C403920B28F9FD8D0F286F = {
+			isa = PBXBuildFile;
+			fileRef = 4BE435CBFF331D86C121EEE5;
+		};
+		C02F1309AF4906C92F1EAD44 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FB90684E69A6C96ED866993E,
+				664D9EC20B8AE0F716BA0782,
+				415FB8DAD912F1C8A212C22F,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C098EA0D39C96A4201DF5255 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = Info.plist;
+			sourceTree = "<group>";
+		};
+		CBF8A1AA8B462A7EB1D81AFB = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.strings;
+			path = es.lproj/InfoPlist.strings;
+			sourceTree = "<group>";
+			name = es;
+		};
+		CF5BDB0BEAFE176F9629192A = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				47723DA43B68F666A390932B,
+				B910BD7834E3A1CDB95919AF,
+				041C7A13458B02511123F182,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DB1CF57E1190A76A17F36064 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.strings;
+			path = ko.lproj/InfoPlist.strings;
+			sourceTree = "<group>";
+			name = ko;
+		};
+		DF891E785808226D241F246E = {
+			isa = PBXGroup;
+			children = (
+				ADCF10F76EBF2A74473E9DC4,
+			);
+			sourceTree = "<group>";
+		};
+		ED2F3B048716C9DC7573911C = {
+			isa = PBXGroup;
+			children = (
+				980AD03DEFA2CCD5311B8460,
+				F9A99F79CCDDB4B898FE1949,
+				26A76CAD38B9CA043ED0103B,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		EF518AB9E379FA8088ED7FA6 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				877A6BA951A2EA0025A2ABE8,
+				959134B361DD7E21ADEA3164,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F3EAA33C3B0DD58D2683F038 = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder;
+			path = www;
+			sourceTree = "<group>";
+		};
+		F9A99F79CCDDB4B898FE1949 = {
+			isa = PBXFileReference;
+			lastKnownFileType = wrapper.framework;
+			name = EventKitUI.framework;
+			path = System/Library/Frameworks/EventKitUI.framework;
+			sourceTree = SDKROOT;
+		};
+		FB90684E69A6C96ED866993E = {
+			isa = PBXBuildFile;
+			fileRef = B2B4367B873474FE1C68712A;
+		};
+	};
+	rootObject = 98F54143AB4E86B28C3AFEE0;
+}

@@ -1,0 +1,22 @@
+{
+  "name": "my-days-web",
+  "private": true,
+  "version": "1.0.0",
+  "description": "把「我的倒数日」Mini App 打成离线 bundle，供 MyDays iOS 壳的 WKWebView 加载",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs --dev",
+    "test": "node test-bundle.mjs",
+    "icons": "node ../scripts/make-icons.mjs"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "scheduler": "0.23.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "typescript": "^5.5.0"
+  }
+}

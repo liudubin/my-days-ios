@@ -1,0 +1,140 @@
+name: Build IPA
+
+# 在 GitHub 的 macOS 机器上把「我的倒数日」打成 .ipa，不需要自己有 Mac。
+#
+#   · 打 tag（v1.0.0 这种）或在本页点 "Run workflow" 触发；普通 push 不触发，省 macOS 分钟数。
+#   · unsigned（默认，零配置）：产出未签名 IPA，用 Sideloadly / AltStore / TrollStore 装到手机。
+#   · signed：用你自己的 Apple 开发者证书直装，需要先在仓库 Settings → Secrets and variables → Actions 配好
+#     BUILD_CERTIFICATE_BASE64、P12_PASSWORD、BUILD_PROVISION_PROFILE_BASE64、KEYCHAIN_PASSWORD、DEVELOPMENT_TEAM，
+#     并把 bundle_id 改成描述文件对应的那个。
+#
+# macOS runner 按 10 倍计分钟：免费账号每月 2000 分钟 ≈ 200 分钟 macOS，一次构建 5–10 分钟，够用但要省着点。
+
+on:
+  workflow_dispatch:
+    inputs:
+      method:
+        description: "签名方式"
+        type: choice
+        options: [unsigned, signed]
+        default: unsigned
+      export_method:
+        description: "signed 时的导出方式，要与描述文件类型一致"
+        type: choice
+        options: [development, ad-hoc, app-store]
+        default: development
+      bundle_id:
+        description: "Bundle Identifier（signed 时要与描述文件一致）"
+        type: string
+        default: com.example.mydays
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ inputs.method || 'unsigned' }} IPA
+    runs-on: macos-latest
+    env:
+      METHOD: ${{ inputs.method || 'unsigned' }}
+      BUNDLE_ID: ${{ inputs.bundle_id || 'com.example.mydays' }}
+      EXPORT_METHOD: ${{ inputs.export_method || 'development' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 打 web bundle（www/ 不在仓库里，每次都从 app/ 源码生成）
+        working-directory: web
+        run: |
+          npm install
+          node build.mjs
+          node test-bundle.mjs
+
+      - name: 生成图标（PNG 不在仓库里）
+        run: node scripts/make-icons.mjs
+
+      - name: 校验工程文件
+        run: python3 scripts/check-pbxproj.py
+
+      - name: 安装签名证书与描述文件
+        if: ${{ env.METHOD == 'signed' }}
+        env:
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          BUILD_PROVISION_PROFILE_BASE64: ${{ secrets.BUILD_PROVISION_PROFILE_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          set -eu
+          : "${BUILD_CERTIFICATE_BASE64:?缺 secret BUILD_CERTIFICATE_BASE64}"
+          : "${P12_PASSWORD:?缺 secret P12_PASSWORD}"
+          : "${BUILD_PROVISION_PROFILE_BASE64:?缺 secret BUILD_PROVISION_PROFILE_BASE64}"
+          CERTIFICATE_PATH="$RUNNER_TEMP/certificate.p12"
+          PP_PATH="$RUNNER_TEMP/profile.mobileprovision"
+          KEYCHAIN_PATH="$RUNNER_TEMP/app-signing.keychain-db"
+          echo -n "$BUILD_CERTIFICATE_BASE64" | base64 --decode > "$CERTIFICATE_PATH"
+          echo -n "$BUILD_PROVISION_PROFILE_BASE64" | base64 --decode > "$PP_PATH"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERTIFICATE_PATH" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          cp "$PP_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/
+
+      - name: Archive（unsigned）
+        if: ${{ env.METHOD == 'unsigned' }}
+        run: |
+          set -eu
+          xcodebuild -project MyDays.xcodeproj -scheme MyDays -configuration Release \
+            -destination "generic/platform=iOS" -archivePath build/MyDays.xcarchive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive
+          mkdir -p build/Payload
+          cp -R build/MyDays.xcarchive/Products/Applications/MyDays.app build/Payload/
+          (cd build && zip -qr MyDays-unsigned.ipa Payload)
+          ls -la build/*.ipa
+
+      - name: Archive（signed）
+        if: ${{ env.METHOD == 'signed' }}
+        env:
+          DEVELOPMENT_TEAM: ${{ secrets.DEVELOPMENT_TEAM }}
+        run: |
+          set -eu
+          : "${DEVELOPMENT_TEAM:?缺 secret DEVELOPMENT_TEAM（Apple Developer 的 Team ID）}"
+          xcodebuild -project MyDays.xcodeproj -scheme MyDays -configuration Release \
+            -destination "generic/platform=iOS" -archivePath build/MyDays.xcarchive \
+            DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
+            archive
+
+      - name: Export（signed）
+        if: ${{ env.METHOD == 'signed' }}
+        env:
+          DEVELOPMENT_TEAM: ${{ secrets.DEVELOPMENT_TEAM }}
+        run: |
+          set -eu
+          cp ExportOptions.plist build/ExportOptions.plist
+          /usr/libexec/PlistBuddy -c "Set :method $EXPORT_METHOD" build/ExportOptions.plist
+          /usr/libexec/PlistBuddy -c "Add :teamID string $DEVELOPMENT_TEAM" build/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/MyDays.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist -exportPath build/ipa
+          ls -la build/ipa
+
+      - name: 上传 IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyDays-${{ env.METHOD }}-ipa
+          path: |
+            build/*.ipa
+            build/ipa/*.ipa
+          if-no-files-found: error
+          retention-days: 30

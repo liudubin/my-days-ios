@@ -1,0 +1,16 @@
+/* 独立 iOS 壳的补充样式：Mini App 原本由 Fish Pocket 托管显示，顶部有宿主的导航，
+   自己不处理状态栏。这里让页面从安全区下面开始，并把 .page 的高度相应减掉，
+   其余全部沿用 Mini App 自己的 style.css（由 esbuild 打包成 app.css）。 */
+
+#root { padding-top: env(safe-area-inset-top); }
+
+.page { min-height: calc(100dvh - env(safe-area-inset-top)); }
+
+/* 关掉双击缩放，保留捏合与滚动 */
+html, body { touch-action: manipulation; }
+
+/* 壳的背景与页面 --paper 一致，避免加载/回弹时露出白色 */
+html { background: #f3f2ef; }
+@media (prefers-color-scheme: dark) {
+  html { background: #0c0c0e; }
+}

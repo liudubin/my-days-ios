@@ -1,0 +1,18 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.DS_Store
+
+# 生成物不进仓库：图标（scripts/make-icons.mjs）、网页 bundle（web/build.mjs）
+MyDays/Assets.xcassets/AppIcon.appiconset/*.png
+icons/
+MyDays/www/
+
+# web 依赖：react 系与 esbuild/typescript 都由 npm install 补齐
+web/node_modules/
+web/test-entry.jsx
+
+# DSH 自动生成的项目记忆
+.dsh-project-memory/

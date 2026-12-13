@@ -1,0 +1,117 @@
+# 我的倒数日 · iOS 独立版（IPA 工程）
+
+把 Fish Pocket 里的 Mini App「我的倒数日」（`~/apps/my-days`）包成一个能装到 iPhone/iPad 上的独立 App。
+壳是 Swift + WKWebView，里面跑的就是 Mini App 自己的 React 代码（打包成一个离线 `app.js`），
+`window.fishpocket` 的几个方法换成原生实现：存储走 UserDefaults，日历走 EventKit。
+
+> 这台机器打不出 IPA（IPA 只能在 macOS + Xcode 上签出来）。这里准备好的是一个完整、校验过的 Xcode 工程，
+> 拷到 Mac 上跑一条命令就能出包。装机的 iPhone/iPad 需要 **iOS 17.0+**（Mini App 的样式用了 `color-mix()`，16.2 以前不支持）。
+
+## 目录
+
+```
+my-days-ios/
+├── .github/workflows/ipa.yml   GitHub Actions：在云端 macOS 上打 IPA（见下文）
+├── MyDays.xcodeproj/           Xcode 工程（含共享 scheme，命令行 -scheme MyDays 可用）
+├── MyDays/
+│   ├── App.swift               入口
+│   ├── SceneDelegate.swift     创建窗口
+│   ├── WebViewController.swift 一屏一个 WKWebView，加载 www/index.html
+│   ├── Bridge.swift            window.fishpocket 的原生侧（storage / calendar）
+│   ├── Info.plist              显示名、日历权限文案、启动屏颜色、支持方向
+│   ├── *.lproj/InfoPlist.strings  6 种语言的显示名与权限文案（取自 Mini App 的 app.json）
+│   ├── Assets.xcassets/        AppIcon 全尺寸 + AccentColor + PaperBackground（深浅色；图标 PNG 由脚本生成，不进仓库）
+│   └── www/                    ← 打包进 bundle 的网页（生成物，不进仓库；prepare.sh / CI 生成）
+├── app/                        Mini App 源码副本（App.jsx、i18n.js、saved.js、sound.js、style.css）
+├── web/                        把 app/ + React 打成 www/ 的工具
+│   ├── build.mjs               打包入口（有 esbuild 用 esbuild，没有就用 TypeScript 转译 + 内置打包器）
+│   ├── bundle-ts.mjs           后备打包路径
+│   ├── fishpocket.js           页面侧桥接：Promise ↔ WKScriptMessageHandler
+│   ├── shell.css               壳的补充样式（安全区、背景色），其余全部沿用 Mini App 的 style.css
+│   ├── test-bundle.mjs         在 Node 里给 bundle 做冒烟测试
+│   └── node_modules/           预装 react / react-dom / scheduler 18.3.1
+├── scripts/
+│   ├── make-icons.mjs          从 icon.svg 光栅化出 AppIcon 全尺寸（纯 JS，不依赖 ImageMagick）
+│   ├── gen-pbxproj.py          生成 project.pbxproj 与 scheme（一般不用再跑）
+│   └── check-pbxproj.py        校验工程文件引用完整（在没 Mac 的机器上用）
+├── prepare.sh                  克隆后第一次跑：生成图标 PNG 与网页 bundle（这两样不进仓库）
+├── build.sh                    macOS 上一键 archive + export → build/ipa/MyDays.ipa
+├── sync-app.sh                 把 ~/apps/my-days 里改过的源码同步进 app/ 并重新打包
+├── ExportOptions.plist         导出设置（默认 development 签名）
+└── icons/icon-1024.png         图标预览
+```
+
+## 用 GitHub Actions 出 IPA（不需要 Mac）
+
+工程自带 [.github/workflows/ipa.yml](.github/workflows/ipa.yml)，在 GitHub 的 macOS 机器上打包：
+
+1. 打开仓库的 **Actions → Build IPA → Run workflow**。
+2. `method` 选 `unsigned`（默认，零配置）→ 跑完在页面底部 **Artifacts** 下载 `MyDays-unsigned-ipa`，里面是 `MyDays-unsigned.ipa`。
+3. 未签名的 IPA 用 [Sideloadly](https://sideloadly.io) / [AltStore](https://altstore.io)（登录自己的 Apple ID 自动重签，免费账号 7 天）或 [TrollStore](https://github.com/opa334/TrollStore) 装到手机。
+
+打 tag（`v1.0.0` 这种）也会自动跑一次。普通 push 不触发，省 macOS 分钟数（免费账号每月约够跑 20–30 次）。
+
+要用自己的证书直装（`signed`）：先在 **Settings → Secrets and variables → Actions** 配 5 个 secret——
+`BUILD_CERTIFICATE_BASE64`（钥匙串里导出的 .p12，`base64 -i cert.p12 | pbcopy`）、`P12_PASSWORD`、
+`BUILD_PROVISION_PROFILE_BASE64`（.mobileprovision 同样 base64）、`KEYCHAIN_PASSWORD`（随便一个口令）、
+`DEVELOPMENT_TEAM`（Team ID）；运行时把 `bundle_id` 改成描述文件对应的那个，`export_method` 与描述文件类型一致。
+
+## 在 Mac 上出 IPA（4 步）
+
+> 从 GitHub 克隆后先跑一次 `./prepare.sh`（需要 Node 18+）：图标 PNG 和 `MyDays/www/` 是生成物，不在仓库里。
+
+1. **装 Xcode**（App Store，免费），装完在终端跑一次 `xcode-select -p` 确认指向 Xcode。
+2. **打开一次工程签名**：双击 `MyDays.xcodeproj` → 左侧点蓝色 MyDays → *Signing & Capabilities* →
+   勾 *Automatically manage signing* → *Team* 里选你的 Apple ID（没有就点 *Add an Account…* 登录，免费账号即可）。
+   顺手把 *Bundle Identifier* 改成你自己的（默认 `com.example.mydays`，自动签名要求全局唯一，否则会报错）。
+3. **关掉 Xcode，跑脚本**：
+   ```bash
+   chmod +x build.sh sync-app.sh
+   ./build.sh                 # 用 Xcode 里选好的 Team；产物在 build/ipa/MyDays.ipa
+   TEAM=ABCDE12345 ./build.sh # 或者命令行指定 Team ID
+   ```
+4. **装到手机**：Xcode → *Window → Devices and Simulators* → 选中 iPhone → 把 `MyDays.ipa` 拖进去；
+   或者用 Apple Configurator 2 / `ideviceinstaller`。首次打开要在手机 *设置 → 通用 → VPN与设备管理* 里信任开发者。
+
+`METHOD` 可换分发方式：`development`（装自己手机，默认）/ `ad-hoc`（登记过 UDID 的设备）/
+`enterprise`（企业证书）/ `app-store`（上架）。`CONFIG=Debug ./build.sh` 打调试版。
+
+## 改了 Mini App 之后
+
+在 Fish Pocket 里改的是 `~/apps/my-days/`，示例 `~/apps/days` 不用动。改完：
+
+```bash
+./sync-app.sh        # 复制 5 个源码文件到 app/，重新打 www/，跑一遍冒烟测试
+./build.sh           # 再出 IPA
+```
+
+第一次跑 `sync-app.sh` 会 `npm install`（装 esbuild/typescript，需要 Node 18+ 和网络）。之后离线即可。
+`APP_DIR=~/apps/其它目录 ./sync-app.sh` 可以换源目录。
+
+只想重打 bundle 不出 IPA：`cd web && node build.mjs`（然后 `node test-bundle.mjs` 看测试）。
+
+## 和 Fish Pocket 宿主的差异
+
+| 项目 | Fish Pocket 里 | 这个独立版 |
+|---|---|---|
+| 数据存储 | `fishpocket.storage`，存 `.data/`，agent 可读写 | 同一个 API，存 UserDefaults（`fp.storage.days.v1`），只有本 App 能读写 |
+| 从日历挑 | `calendar.getEvents` | EventKit 读未来一年日程；首次会弹权限 |
+| 加到日历 | 系统编辑器 | `EKEventEditViewController` 预填好，点「添加」才成功 |
+| 顶部导航 | 宿主的导航栏 | 无，页面从状态栏下开始（`shell.css` 处理安全区） |
+| 声音 | Web Audio 合成 | 同（跟随静音开关，`navigator.audioSession = ambient`） |
+| `canUse()` | 宿主决定 | 四个方法都返回 true |
+
+## 常见问题
+
+- **`xcodebuild: error: Signing for "MyDays" requires a development team`**
+  没做第 2 步。打开 Xcode 选 Team，或 `TEAM=xxx ./build.sh`。
+- **自动签名报 Bundle ID 已被占用**
+  Xcode 里改成独一无二的，或 `BUNDLE_ID=com.你的名字.mydays ./build.sh`。
+- **免费账号装的 App 7 天后打不开**
+  Apple 对免费开发证书的限制，重新 `./build.sh` 装一次即可；付费开发者账号一年。
+- **图标想换**
+  替换 `~/apps/my-days/icon.svg`，然后 `node scripts/make-icons.mjs`（在 `web/` 里跑 `npm run icons` 也行），再 `./build.sh`。
+- **页面白屏 / 提示 "www/index.html 不在 bundle 里"**
+  Xcode 里确认 `MyDays/www` 是蓝色 folder reference 且在 *Build Phases → Copy Bundle Resources* 里。
+- **想在 Safari 里调试页面**
+  iPhone「设置 → Safari → 高级 → Web 检查器」打开，Mac 上 Safari「开发」菜单连这个 App 的 WebView。
