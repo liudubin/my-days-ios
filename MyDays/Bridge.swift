@@ -2,6 +2,7 @@ import EventKit
 import EventKitUI
 import Foundation
 import UIKit
+import UserNotifications
 import WebKit
 
 /// window.fishpocket 的原生侧。页面里的 fishpocket.js 把调用 postMessage 过来，这里处理完再用
@@ -11,6 +12,7 @@ import WebKit
 ///   storage.set(key, value)          → UserDefaults
 ///   calendar.getEvents({from, to})   → EventKit，一年内的日程读成 [{title, start(ISO8601)}]
 ///   calendar.addEvent({title, start, allDay}) → 弹系统的 EKEventEditViewController，用户点「添加」才算成功
+///   notifications.sync(dates, interactive) → 到日子那天早上 9 点的本地通知；interactive 时才弹权限
 final class Bridge: NSObject, WKScriptMessageHandler, EKEventEditViewDelegate {
     static let messageName = "fishpocket"
     private static let storagePrefix = "fp.storage."
@@ -45,6 +47,7 @@ final class Bridge: NSObject, WKScriptMessageHandler, EKEventEditViewDelegate {
         case "storage.set": storageSet(id, args)
         case "calendar.getEvents": calendarGetEvents(id, args)
         case "calendar.addEvent": calendarAddEvent(id, args)
+        case "notifications.sync": notificationsSync(id, args)
         default: reject(id, ["code": "unknown-method", "message": method])
         }
     }
@@ -143,6 +146,55 @@ final class Bridge: NSObject, WKScriptMessageHandler, EKEventEditViewDelegate {
         var top = window?.rootViewController
         while let presented = top?.presentedViewController { top = presented }
         return top
+    }
+
+    // MARK: - notifications（本地通知，到日子那天早上 9 点）
+
+    private func notificationsSync(_ id: Int64, _ args: [Any]) {
+        guard let dates = args.first as? [[String: Any]] else { return reject(id, ["code": "bad-args"]) }
+        let interactive = args.count > 1 && (args[1] as? Bool) == true
+        let center = UNUserNotificationCenter.current()
+        center.getNotificationSettings { settings in
+            DispatchQueue.main.async {
+                let schedule = { self.schedule(dates, center: center); self.resolve(id, true) }
+                switch settings.authorizationStatus {
+                case .authorized, .provisional, .ephemeral:
+                    schedule()
+                case .notDetermined where interactive:
+                    center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+                        DispatchQueue.main.async { granted ? schedule() : self.resolve(id, false) }
+                    }
+                default:
+                    self.resolve(id, false)
+                }
+            }
+        }
+    }
+
+    private func schedule(_ dates: [[String: Any]], center: UNUserNotificationCenter) {
+        center.removeAllPendingNotificationRequests()
+        let calendar = Calendar.current
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        for item in dates {
+            guard let title = item["title"] as? String,
+                  let text = item["date"] as? String,
+                  let date = formatter.date(from: text) else { continue }
+            var fire = calendar.dateComponents([.year, .month, .day], from: date)
+            fire.hour = 9
+            guard let fireDate = calendar.date(from: fire), fireDate > Date() else { continue }
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = (item["today"] as? String) ?? "就是今天"
+            content.sound = .default
+            let request = UNNotificationRequest(
+                identifier: "day-\(item["id"] as? String ?? UUID().uuidString)",
+                content: content,
+                trigger: UNCalendarNotificationTrigger(dateMatching: fire, repeats: false)
+            )
+            center.add(request)
+        }
     }
 
     // MARK: - 回执

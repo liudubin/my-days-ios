@@ -55,7 +55,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == Bridge.REQUEST_CALENDAR) bridge.onCalendarPermission(grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED)
+        val granted = grantResults.firstOrNull() == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (requestCode == Bridge.REQUEST_CALENDAR) bridge.onCalendarPermission(granted)
+        if (requestCode == Bridge.REQUEST_NOTIFICATIONS) bridge.onNotificationPermission(granted)
     }
 
     override fun onDestroy() {

@@ -101,6 +101,7 @@ my-days-ios/
 | 加到日历 | 系统编辑器 | `EKEventEditViewController` 预填好，点「添加」才成功 |
 | 顶部导航 | 宿主的导航栏 | 无，页面从状态栏下开始（`shell.css` 处理安全区） |
 | 声音 | Web Audio 合成 | 同（跟随静音开关，`navigator.audioSession = ambient`） |
+| 到日子提醒 | 宿主负责 | iOS 本地通知 / Android AlarmManager，到日子当天早上 9 点弹「就是今天」；第一次点屏幕时弹权限 |
 | 帧率 | 宿主决定 | iPhone 上放开到屏幕最高刷新率（ProMotion 120Hz），见下 |
 | `canUse()` | 宿主决定 | 四个方法都返回 true |
 
@@ -121,6 +122,15 @@ my-days-ios/
 - **自适应屏幕**（iOS 同样生效）：手机竖屏是原本的上下布局；宽 ≥ 700px（平板、折叠屏展开、横屏）改成两列——主卡固定在左、
   列表在右滚、按钮挪到右下角；≤ 380px 的窄屏数字略小、边距收紧；横屏矮屏时数字按高度收缩。Android 上把 WebView 的
   字体缩放固定为 100%，避免系统「字体大小」把大数字撑出卡片。
+
+## 到日子的提醒
+
+列表一变（增删改、换设备时间），App 就把今天和以后的日子交给系统排提醒，当天 **早上 9:00** 弹一条「〈日子名〉— 就是今天」：
+
+- **iOS**：`UNUserNotificationCenter` 本地通知（最多 64 条待处理，这里用不满）。
+- **Android**：`AlarmManager.setAndAllowWhileIdle`（非精确，免 Android 12+ 的精确闹钟权限，9 点前后差几分钟）→ `AlarmReceiver` 发通知；重启后 `BootReceiver` 重排。Android 13+ 要通知权限。
+- 权限**第一次点屏幕时**才弹（系统要求权限请求来自用户手势；冷启动不弹，截图也干净）。拒绝就静默不排，去系统设置里开通知后下次同步自动生效。
+- 过去的日子不排；今天 9 点已过的也不排。
 
 ## 120Hz（ProMotion）
 

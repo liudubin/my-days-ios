@@ -69,7 +69,7 @@
     },
   };
 
-  var METHODS = ['storage.get', 'storage.set', 'calendar.getEvents', 'calendar.addEvent'];
+  var METHODS = ['storage.get', 'storage.set', 'calendar.getEvents', 'calendar.addEvent', 'notifications.sync'];
 
   window.fishpocket = {
     canUse: function (method) {
@@ -96,6 +96,13 @@
       },
       addEvent: function (options) {
         return call('calendar.addEvent', [plain(options || {})]);
+      },
+    },
+    // 到日子那天早上提醒：dates = [{id, title, date(yyyy-MM-dd), today}]。interactive 表示这是用户手势触发的，
+    // 原生只在此时弹权限；否则已授权就排、未授权就跳过。
+    notifications: {
+      sync: function (dates, interactive) {
+        return call('notifications.sync', [plain(dates || []), !!interactive]);
       },
     },
   };

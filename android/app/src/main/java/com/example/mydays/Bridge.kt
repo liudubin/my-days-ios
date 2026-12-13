@@ -2,7 +2,11 @@ package com.example.mydays
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
@@ -25,13 +29,65 @@ import java.util.Locale
 ///   storage.set(key, value)          → SharedPreferences
 ///   calendar.getEvents({from, to})   → CalendarContract，一年内的日程读成 [{title, start(ISO8601)}]；首次弹权限
 ///   calendar.addEvent({title, start, allDay}) → 系统日历的「新建日程」编辑器
+///   notifications.sync(dates, interactive) → 到日子那天早上 9 点的本地通知（AlarmManager → AlarmReceiver）；
+///                                           Android 13+ 通知权限只在 interactive 时弹；重启后 BootReceiver 重排
 class Bridge(private val activity: Activity) {
-    companion object { const val REQUEST_CALENDAR = 100 }
+    companion object {
+        const val REQUEST_CALENDAR = 100
+        const val REQUEST_NOTIFICATIONS = 101
+        const val CHANNEL = "days"
+        private const val PREFIX = "fp.storage."
+        private const val KEY_ALARM_ITEMS = "alarm.items"
+        private const val KEY_ALARM_IDS = "alarm.ids"
+        private const val ACTION_ALARM = "com.example.mydays.ALARM"
+        private const val HOUR = 9
+
+        /** 把列表换成一组闹钟：先取消旧的，再排今天 9 点及以后的。重启后也走这里。 */
+        fun reschedule(context: Context, items: JSONArray) {
+            val prefs = context.getSharedPreferences("fishpocket", Context.MODE_PRIVATE)
+            val am = context.getSystemService(AlarmManager::class.java)
+            val day = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            prefs.getStringSet(KEY_ALARM_IDS, emptySet()).orEmpty().forEach { id ->
+                val pending = PendingIntent.getBroadcast(
+                    context, id.hashCode(),
+                    Intent(context, AlarmReceiver::class.java).setAction(ACTION_ALARM).putExtra("id", id),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+                am.cancel(pending)
+            }
+            val ids = HashSet<String>()
+            for (i in 0 until items.length()) {
+                val item = items.optJSONObject(i) ?: continue
+                val id = item.optString("id")
+                val midnight = try { day.parse(item.optString("date"))?.time } catch (e: Exception) { null } ?: continue
+                val fire = Calendar.getInstance().apply {
+                    timeInMillis = midnight
+                    set(Calendar.HOUR_OF_DAY, HOUR); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                }
+                if (fire.timeInMillis <= System.currentTimeMillis()) continue
+                val intent = Intent(context, AlarmReceiver::class.java).setAction(ACTION_ALARM)
+                    .putExtra("id", id).putExtra("title", item.optString("title")).putExtra("text", item.optString("today"))
+                val pending = PendingIntent.getBroadcast(context, id.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                // 不用精确闹钟（免 Android 12+ 的 SCHEDULE_EXACT_ALARM 权限）；9 点前后差几分钟可接受
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, fire.timeInMillis, pending)
+                ids.add(id)
+            }
+            prefs.edit().putString(KEY_ALARM_ITEMS, items.toString()).putStringSet(KEY_ALARM_IDS, ids).apply()
+        }
+
+        /** 开机后把上次那份列表重排一遍（闹钟不跨重启）。 */
+        fun rescheduleAfterBoot(context: Context) {
+            val prefs = context.getSharedPreferences("fishpocket", Context.MODE_PRIVATE)
+            val raw = prefs.getString(KEY_ALARM_ITEMS, null) ?: return
+            try { reschedule(context, JSONArray(raw)) } catch (e: Exception) { android.util.Log.w("MyDays", "boot reschedule: ${e.message}") }
+        }
+    }
 
     private var webView: WebView? = null
     private val main = Handler(Looper.getMainLooper())
     private val prefs = activity.getSharedPreferences("fishpocket", Activity.MODE_PRIVATE)
     private var afterCalendarPermission: ((Boolean) -> Unit)? = null
+    private var afterNotificationPermission: ((Boolean) -> Unit)? = null
     private val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX", Locale.US)
     private val day = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
@@ -49,6 +105,7 @@ class Bridge(private val activity: Activity) {
                 "storage.set" -> storageSet(id, args)
                 "calendar.getEvents" -> calendarGetEvents(id, args)
                 "calendar.addEvent" -> calendarAddEvent(id, args)
+                "notifications.sync" -> notificationsSync(id, args)
                 else -> reject(id, error("unknown-method"))
             }
         } catch (e: Exception) {
@@ -134,6 +191,27 @@ class Bridge(private val activity: Activity) {
         }
     }
 
+    // ---- notifications ----
+
+    private fun notificationsSync(id: Long, args: JSONArray) {
+        val items = args.optJSONArray(0) ?: JSONArray()
+        val interactive = args.optBoolean(1)
+        val needsPermission = Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        when {
+            needsPermission && interactive -> {
+                afterNotificationPermission = { ok -> if (ok) reschedule(activity, items); resolve(id, ok) }
+                ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
+            }
+            needsPermission -> resolve(id, false)
+            else -> { reschedule(activity, items); resolve(id, true) }
+        }
+    }
+
+    fun onNotificationPermission(granted: Boolean) {
+        afterNotificationPermission?.let { afterNotificationPermission = null; it(granted) }
+    }
+
     private fun withCalendarPermission(next: (Boolean) -> Unit) {
         if (granted()) return next(true)
         afterCalendarPermission = next
@@ -175,4 +253,3 @@ class Bridge(private val activity: Activity) {
     }
 }
 
-private const val PREFIX = "fp.storage."

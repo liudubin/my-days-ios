@@ -106,6 +106,22 @@ function Board({ events, setEvents }) {
   };
   const nextColor = () => COLORS.find((color) => !events.some((event) => event.color === color)) || COLORS[events.length % COLORS.length];
 
+  // 到日子那天早上提醒。列表一变就把今天和以后的日子交给系统排；通知权限要用户手势才弹，
+  // 所以第一次点屏幕时再同步一次——没授权时原生什么都不排，不报错。
+  const syncNotifications = useCallback((interactive) => {
+    if (!fp || !fp.notifications || !fp.canUse || !fp.canUse('notifications.sync')) return;
+    const dates = events
+      .filter((event) => offset(event) >= 0)
+      .map((event) => ({ id: event.id, title: event.title, date: event.date, today: t.today }));
+    fp.notifications.sync(dates, interactive).catch(() => {});
+  }, [events]);
+  useEffect(() => { syncNotifications(false); }, [syncNotifications]);
+  useEffect(() => {
+    const once = () => syncNotifications(true);
+    addEventListener('pointerdown', once, { once: true, passive: true });
+    return () => removeEventListener('pointerdown', once);
+  }, [syncNotifications]);
+
   return (
     <main className="page" style={{ '--tone': hero?.color }}>
       {hero ? (
