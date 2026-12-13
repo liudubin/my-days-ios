@@ -1,12 +1,37 @@
+/* The colour of the day in front. The app sets it on .page; registering it lets it be eased. */
+@property --tone {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #4f6bff;
+}
+
 :root {
   --paper: #f3f2ef;
   --surface: #ffffff;
   --ink: #17171a;
-  --muted: #8b8b92;
+  --muted: #696970;
   --hairline: rgba(23, 23, 26, 0.08);
   --rounded: ui-rounded, "SF Pro Rounded", -apple-system, system-ui, sans-serif;
   --sans: -apple-system, system-ui, sans-serif;
   --spring: cubic-bezier(0.2, 0.9, 0.25, 1);
+  /* Glass: what the rows, the small buttons and the sheet are made of. Thin where a day's name is
+     glanced at, thick where a form is read. The light on it comes from above: a lit top edge, a rim,
+     a shaded bottom edge, then the shadow it throws on the paper. */
+  --glass: rgba(255, 255, 255, 0.56);
+  --glass-thick: rgba(255, 255, 255, 0.74);
+  --glass-inner: rgba(255, 255, 255, 0.42);
+  --glass-light: rgba(255, 255, 255, 0.72);
+  --glass-rim: rgba(255, 255, 255, 0.34);
+  --glass-shade: rgba(24, 22, 48, 0.1);
+  --glass-drop: rgba(0, 0, 0, 0.08);
+  --glass-far: rgba(0, 0, 0, 0.16);
+  --blur: 22px;
+  --blur-thick: 38px;
+  --scrim: rgba(8, 8, 14, 0.3);
+  --danger: #c8322f;
+  --danger-fill: #c8322f;
+  /* How strongly the day's colour stains the paper behind the glass. */
+  --ambient: 1;
   color-scheme: light dark;
 }
 
@@ -15,8 +40,20 @@
     --paper: #0c0c0e;
     --surface: #1b1b1f;
     --ink: #f4f4f6;
-    --muted: #8e8e96;
+    --muted: #9a9aa2;
     --hairline: rgba(244, 244, 246, 0.1);
+    /* Picked again for dark, not dimmed from light: the same whites would read as grey glow. */
+    --glass: rgba(42, 42, 52, 0.52);
+    --glass-thick: rgba(28, 28, 34, 0.74);
+    --glass-inner: rgba(255, 255, 255, 0.05);
+    --glass-light: rgba(255, 255, 255, 0.14);
+    --glass-rim: rgba(255, 255, 255, 0.08);
+    --glass-shade: rgba(0, 0, 0, 0.4);
+    --glass-drop: rgba(0, 0, 0, 0.5);
+    --glass-far: rgba(0, 0, 0, 0.6);
+    --scrim: rgba(0, 0, 0, 0.46);
+    --danger: #ff7b7f;
+    --ambient: 0.55;
   }
 }
 
@@ -34,13 +71,31 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 h1, p { margin: 0; }
 
 .page {
+  position: relative;
+  isolation: isolate;
   min-height: 100dvh;
   padding: 8px 16px calc(120px + env(safe-area-inset-bottom));
   max-width: 560px;
   margin: 0 auto;
+  transition: --tone 0.6s ease;
 }
 
-/* The day in front: the one loud thing on the page, in its own colour. */
+/* The day's colour thrown on the paper from the upper left, with two quiet complements.
+   Fixed, so the glass always has something behind it to take colour from. */
+.page::before {
+  content: "";
+  position: fixed;
+  inset: -10%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(46% 34% at 16% 10%, color-mix(in srgb, var(--tone) 26%, transparent) 0%, transparent 72%),
+    radial-gradient(40% 30% at 88% 28%, color-mix(in srgb, #ff8a5c 12%, transparent) 0%, transparent 72%),
+    radial-gradient(52% 40% at 50% 104%, color-mix(in srgb, #14b8a6 10%, transparent) 0%, transparent 72%);
+  opacity: var(--ambient);
+}
+
+/* The day in front: the one loud thing on the page, in its own colour, lit like a glass tile. */
 .hero {
   position: relative;
   display: flex;
@@ -54,8 +109,11 @@ h1, p { margin: 0; }
     radial-gradient(90% 70% at 0% 100%, color-mix(in srgb, var(--tone) 55%, #1b0b4a) 0%, transparent 70%),
     linear-gradient(155deg, color-mix(in srgb, var(--tone) 82%, #fff) 0%, var(--tone) 46%, color-mix(in srgb, var(--tone) 78%, #12063a) 100%);
   box-shadow:
-    0 30px 50px -28px color-mix(in srgb, var(--tone) 85%, transparent),
-    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.08),
+    0 2px 6px rgba(0, 0, 0, 0.08),
+    0 30px 50px -28px color-mix(in srgb, var(--tone) 85%, transparent);
   animation: rise 0.5s var(--spring) both;
 }
 
@@ -112,9 +170,10 @@ h1, p { margin: 0; }
   height: 36px;
   margin: -3px -6px 0 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.22);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: rgba(255, 255, 255, 0.2);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.22);
   transition: transform 0.15s ease, background 0.15s ease;
 }
 /* A finger's worth of target around the small glyph. */
@@ -177,7 +236,7 @@ h1, p { margin: 0; }
   font-variant-numeric: tabular-nums;
 }
 
-/* The days waiting below: a card each, with the date as a calendar leaf. */
+/* The days waiting below: a pane of glass each, with the date as a calendar leaf. */
 .rows {
   list-style: none;
   margin: 14px 0 0;
@@ -199,9 +258,16 @@ h1, p { margin: 0; }
   width: 100%;
   padding: 12px 18px 12px 12px;
   text-align: left;
-  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(170%);
+  backdrop-filter: blur(var(--blur)) saturate(170%);
   border-radius: 24px;
-  box-shadow: 0 1px 0 var(--hairline);
+  box-shadow:
+    inset 0 1px 0 var(--glass-light),
+    inset 0 0 0 1px var(--glass-rim),
+    inset 0 -1px 0 var(--glass-shade),
+    0 1px 2px var(--glass-drop),
+    0 12px 32px -18px var(--glass-far);
   transition: transform 0.18s var(--spring);
 }
 .row:active { transform: scale(0.97); }
@@ -284,7 +350,13 @@ h1, p { margin: 0; }
   width: 84px;
   height: 92px;
   border-radius: 24px;
-  background: var(--surface);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-light),
+    inset 0 0 0 1px var(--glass-rim),
+    0 12px 30px -16px var(--glass-far);
   border-top: 26px solid var(--ink);
   font-family: var(--rounded);
   font-size: 34px;
@@ -292,7 +364,8 @@ h1, p { margin: 0; }
   transform: rotate(-6deg);
 }
 
-/* The rows fade out under the button instead of running into it. */
+/* A breath of paper under the button, so the last row's words don't sit right against it; the
+   rows still show through the glass of the button. */
 .page::after {
   content: "";
   position: fixed;
@@ -300,7 +373,7 @@ h1, p { margin: 0; }
   right: 0;
   bottom: 0;
   height: calc(128px + env(safe-area-inset-bottom));
-  background: linear-gradient(to bottom, transparent, var(--paper) 62%);
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--paper) 55%, transparent) 62%);
   pointer-events: none;
 }
 
@@ -316,12 +389,18 @@ h1, p { margin: 0; }
   height: 56px;
   padding: 0 28px 0 24px;
   border-radius: 999px;
-  background: var(--ink);
+  background: color-mix(in srgb, var(--ink) 90%, transparent);
   color: var(--paper);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
   font-size: 17px;
   font-weight: 600;
   white-space: nowrap;
-  box-shadow: 0 14px 34px -10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 1px 2px rgba(0, 0, 0, 0.2),
+    0 16px 36px -12px rgba(0, 0, 0, 0.4);
   transition: transform 0.18s var(--spring);
 }
 .add svg { width: 20px; height: 20px; }
@@ -338,9 +417,16 @@ h1, p { margin: 0; }
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: var(--surface);
+  background: var(--glass);
   color: var(--muted);
-  box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--hairline);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(170%);
+  backdrop-filter: blur(var(--blur)) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-light),
+    inset 0 0 0 1px var(--glass-rim),
+    inset 0 -1px 0 var(--glass-shade),
+    0 1px 2px var(--glass-drop),
+    0 10px 24px -14px var(--glass-far);
   transition: transform 0.18s var(--spring), color 0.2s ease;
 }
 .sound[aria-pressed="true"] { color: var(--ink); }
@@ -357,8 +443,9 @@ h1, p { margin: 0; }
   transition: background 0.26s ease;
   z-index: 10;
 }
-.sheet-backdrop.shown { background: rgba(8, 8, 14, 0.42); }
+.sheet-backdrop.shown { background: var(--scrim); }
 
+/* Thick glass: a form is read here, so the page behind is blurred until it is only colour. */
 .sheet {
   width: 100%;
   max-width: 560px;
@@ -366,8 +453,13 @@ h1, p { margin: 0; }
   height: calc(100dvh - 20px);
   overflow-y: auto;
   padding: 0 16px calc(24px + env(safe-area-inset-bottom));
-  background: var(--paper);
+  background: var(--glass-thick);
+  -webkit-backdrop-filter: blur(var(--blur-thick)) saturate(180%);
+  backdrop-filter: blur(var(--blur-thick)) saturate(180%);
   border-radius: 30px 30px 0 0;
+  box-shadow:
+    inset 0 1px 0 var(--glass-light),
+    inset 0 0 0 1px var(--glass-rim);
   transform: translateY(100%);
   transition: transform 0.36s var(--spring);
 }
@@ -433,9 +525,10 @@ h1, p { margin: 0; }
 .preview .count-today { font-size: 36px; padding: 0; }
 
 .group {
-  background: var(--surface);
+  background: var(--glass-inner);
   border-radius: 20px;
   overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--hairline);
 }
 
 .field {
@@ -476,7 +569,8 @@ h1, p { margin: 0; }
   height: 52px;
   margin-top: 14px;
   border-radius: 20px;
-  background: var(--surface);
+  background: var(--glass-inner);
+  box-shadow: inset 0 0 0 1px var(--hairline);
   color: var(--ink);
   font-size: 17px;
   font-weight: 600;
@@ -505,14 +599,15 @@ h1, p { margin: 0; }
   height: 56px;
   margin-top: 14px;
   border-radius: 20px;
-  background: var(--surface);
-  color: #e5484d;
+  background: var(--glass-inner);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  color: var(--danger);
   font-size: 17px;
   font-weight: 600;
   transition: background 0.2s, color 0.2s, transform 0.18s var(--spring);
 }
 .remove:active { transform: scale(0.97); }
-.remove.sure { background: #e5484d; color: #fff; }
+.remove.sure { background: var(--danger-fill); color: #fff; }
 
 @keyframes rise {
   from { opacity: 0; transform: translateY(16px) scale(0.98); }
@@ -526,4 +621,13 @@ h1, p { margin: 0; }
   .sheet, .sheet-backdrop { transition: none; }
 }
 
+/* Where the glass cannot be blurred, fall back to plain paper rather than to see-through mush. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .row, .sound, .empty-leaf { background: var(--surface); }
+  .group, .calendar-link, .remove { background: var(--surface); }
+  .sheet { background: var(--paper); }
+}
+
 button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* frontend-atlas: ICON-17 RU-DP-01 FLUENT-24 WEB-01 CLREQ-06 */

@@ -151,3 +151,52 @@ jobs:
             build/ipa/*.ipa
           if-no-files-found: error
           retention-days: 7
+
+  screenshots:
+    # 在模拟器里真跑一遍，亮色暗色各截一张，发到同一个 Release——不用装到手机就能看效果。
+    name: Screenshots (iOS Simulator)
+    needs: build
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 打 web bundle 与图标
+        run: |
+          ( cd web && npm install && node build.mjs && node test-bundle.mjs )
+          node scripts/make-icons.mjs
+
+      - name: 为模拟器编译
+        run: |
+          set -eu
+          xcodebuild -project MyDays.xcodeproj -scheme MyDays -configuration Release             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'             -derivedDataPath build/sim CODE_SIGNING_ALLOWED=NO build
+
+      - name: 启动模拟器、安装、亮暗各截一张
+        run: |
+          set -eu
+          DEVICE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['name'] for rt in d if 'iOS' in rt for x in d[rt] if 'iPhone' in x['name']))")
+          echo "device: $DEVICE"
+          xcrun simctl boot "$DEVICE" || true
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl install booted build/sim/Build/Products/Release-iphonesimulator/MyDays.app
+          mkdir -p shots
+          xcrun simctl ui booted appearance light
+          xcrun simctl launch booted com.example.mydays
+          sleep 7
+          xcrun simctl io booted screenshot shots/light.png
+          xcrun simctl ui booted appearance dark
+          sleep 3
+          xcrun simctl io booted screenshot shots/dark.png
+          xcrun simctl shutdown booted || true
+          ls -la shots
+
+      - name: 截图发到 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'ci-latest' }}
+          files: shots/*.png
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

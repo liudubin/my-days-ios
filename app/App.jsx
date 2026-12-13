@@ -107,7 +107,7 @@ function Board({ events, setEvents }) {
   const nextColor = () => COLORS.find((color) => !events.some((event) => event.color === color)) || COLORS[events.length % COLORS.length];
 
   return (
-    <main className="page">
+    <main className="page" style={{ '--tone': hero?.color }}>
       {hero ? (
         <Hero key={hero.id} event={hero} onEdit={() => setEditing(hero)} />
       ) : (
