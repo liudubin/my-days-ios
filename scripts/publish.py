@@ -13,6 +13,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -55,19 +56,37 @@ def api(path, data=None, method=None, raw=False, content_type="application/json"
         body = data if isinstance(data, bytes) else json.dumps(data).encode()
     # 上传资产要走 uploads.github.com，其余走 api.github.com
     base = "https://uploads.github.com" if "/assets?name=" in path else API
-    req = urllib.request.Request(base + path, data=body, method=method or ("POST" if body else "GET"), headers={**H, "Content-Type": content_type})
-    try:
-        with urllib.request.urlopen(req, timeout=300) as r:
-            payload = r.read()
-            return payload if raw else (json.loads(payload) if payload else None)
-    except urllib.error.HTTPError as e:
-        sys.exit(f"GitHub API {e.code} {path}: {e.read().decode()[:300]}")
+    for attempt in range(1, 5):
+        req = urllib.request.Request(base + path, data=body, method=method or ("POST" if body else "GET"), headers={**H, "Content-Type": content_type})
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                payload = r.read()
+                return payload if raw else (json.loads(payload) if payload else None)
+        except urllib.error.HTTPError as e:
+            detail = e.read().decode()[:300]
+            if e.code in (502, 503, 504) and attempt < 4:
+                time.sleep(3 * attempt)
+                continue
+            sys.exit(f"GitHub API {e.code} {path}: {detail}")
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            # 国内到 GitHub 的连接常被中途掐断，退避后重来
+            if attempt == 4:
+                sys.exit(f"连接 GitHub 失败 {path}: {e}")
+            print(f"  …重试 {attempt}/3（{getattr(e, 'reason', e)}）", file=sys.stderr)
+            time.sleep(4 * attempt)
 
 
 def download(asset):
-    req = urllib.request.Request(asset["url"], headers={**H, "Accept": "application/octet-stream"})
-    with urllib.request.urlopen(req, timeout=300) as r:
-        return r.read()
+    for attempt in range(1, 5):
+        req = urllib.request.Request(asset["url"], headers={**H, "Accept": "application/octet-stream"})
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                return r.read()
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            if attempt == 4:
+                sys.exit(f"下载 {asset['name']} 失败: {e}")
+            print(f"  …重试 {attempt}/3 下载 {asset['name']}", file=sys.stderr)
+            time.sleep(4 * attempt)
 
 
 def main():
