@@ -8,6 +8,7 @@ import { useSaved } from './saved.js';
 const KEY = 'days.v1';
 const PICK_KEY = 'days.front';
 const COLORS = ['#4F6BFF', '#FF6B4A', '#F59E0B', '#10B981', '#8B5CF6', '#0EA5B7'];
+const COLOR_NAMES = { '#4F6BFF': '蓝', '#FF6B4A': '橙', '#F59E0B': '琥珀', '#10B981': '绿', '#8B5CF6': '紫', '#0EA5B7': '青' };
 const DAY = 86400000;
 
 /// The phone's side of the app, where Fish Pocket offers it: nothing happens elsewhere.
@@ -52,7 +53,7 @@ function read(saved) {
           if (next < now) next.setFullYear(now.getFullYear() + 1);
           date = iso(next);
         }
-        return { id: String(id), title: title || '', date, color: color || COLORS[0] };
+        return { id: String(id), title: title || '', date, color: color || COLORS[0], yearly: !!yearly };
       });
     }
   } catch {}
@@ -284,6 +285,9 @@ function Editor({ event, onSave, onRemove, onClose }) {
   const isNew = !event.id;
   const [title, setTitle] = useState(event.title || '');
   const [date, setDate] = useState(event.date || iso(today()));
+  // 卡片的样子由人定：颜色自己挑，生日纪念日可以每年重复。
+  const [color, setColor] = useState(event.color || COLORS[0]);
+  const [yearly, setYearly] = useState(!!event.yearly);
   const [shown, setShown] = useState(false);
   const [pull, setPull] = useState(0);
   const [sure, setSure] = useState(false);
@@ -349,7 +353,7 @@ function Editor({ event, onSave, onRemove, onClose }) {
   const submit = (e) => {
     e.preventDefault();
     if (!valid) return;
-    const saved = { id: event.id || String(Date.now()), title: title.trim(), date, color: event.color };
+    const saved = { id: event.id || String(Date.now()), title: title.trim(), date, color, yearly };
     leave(() => onSave(saved));
   };
 
@@ -386,13 +390,13 @@ function Editor({ event, onSave, onRemove, onClose }) {
           <button type="submit" className="link strong" disabled={!valid}>{t.save}</button>
         </header>
 
-        <div className="preview" style={{ '--tone': event.color }} aria-hidden="true">
+        <div className="preview" style={{ '--tone': color }} aria-hidden="true">
           <span className="hero-rings" />
           <span className="preview-title">{title.trim() || t.namePlaceholder}</span>
           <span className="preview-count"><Count days={days} /></span>
         </div>
 
-        <div className="group">
+        <div className="group" style={{ '--tone': color }}>
           <label className="field">
             <span>{t.name}</span>
             <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t.namePlaceholder} maxLength={30} enterKeyHint="done" />
@@ -401,6 +405,18 @@ function Editor({ event, onSave, onRemove, onClose }) {
             <span>{t.date}</span>
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
           </label>
+          <label className="field switch-field">
+            <span>{t.yearly}</span>
+            <input type="checkbox" checked={yearly} onChange={(e) => setYearly(e.target.checked)} />
+            <i className="switch" aria-hidden="true" />
+          </label>
+        </div>
+
+        <div className="colors" role="group" aria-label={t.color}>
+          {COLORS.map((tone) => (
+            <button type="button" key={tone} className="swatch" style={{ '--c': tone }} aria-pressed={color === tone}
+              aria-label={`${t.color} ${COLOR_NAMES[tone] || ''}`.trim()} onClick={() => setColor(tone)} />
+          ))}
         </div>
 
         {isNew && can('calendar.getEvents') && (
