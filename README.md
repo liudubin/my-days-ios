@@ -7,9 +7,7 @@
 |---|---|---|
 | ![](https://github.com/liudubin/my-days-releases/releases/download/latest/light.png) | ![](https://github.com/liudubin/my-days-releases/releases/download/latest/dark.png) | ![](https://github.com/liudubin/my-days-releases/releases/download/latest/ipad-light.png) |
 
-## 下载安装
 
-安装包和截图都在**公开**的下载仓库 [liudubin/my-days-releases](https://github.com/liudubin/my-days-releases/releases)，不用登录 GitHub。源码和签名密钥留在本仓库（私有）。
 
 ### Android（Android 8.0+）
 
