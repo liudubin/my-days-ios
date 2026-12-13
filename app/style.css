@@ -32,6 +32,7 @@
   --danger-fill: #c8322f;
   --glass-glint: rgba(255, 255, 255, 0.6);
   --sheen: rgba(255, 255, 255, 0.5);
+  --add-depth: rgba(0, 0, 0, 0.35);
   --sheen-dim: rgba(255, 255, 255, 0.06);
   --sheen-tail: rgba(255, 255, 255, 0.2);
   --leaf: color-mix(in srgb, var(--tone) 70%, #1b1b3a);
@@ -61,6 +62,7 @@
     --danger: #ff7b7f;
     --glass-glint: rgba(255, 255, 255, 0.26);
     --sheen: rgba(255, 255, 255, 0.14);
+    --add-depth: rgba(0, 0, 0, 0.16);
     --sheen-dim: rgba(255, 255, 255, 0.03);
     --sheen-tail: rgba(255, 255, 255, 0.07);
     --leaf: color-mix(in srgb, var(--tone) 70%, #000);
@@ -445,21 +447,21 @@ h1, p { margin: 0; }
   height: 56px;
   padding: 0 28px 0 24px;
   border-radius: 999px;
-  /* The one big button: a drop of glass tinted with the day's colour, see-through, not a solid pill.
-     What is under it shows through, blurred and a little brighter, as through a thick lens. */
-  background: color-mix(in srgb, var(--tone) 34%, transparent);
-  color: var(--ink);
-  -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.06);
-  backdrop-filter: blur(22px) saturate(190%) brightness(1.06);
+  /* The one big button in its own colour again: a drop of dark glass, thinner at the crown and
+     thicker underneath, so the light on top is a bright band and the page below only just shows. */
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 64%, transparent), color-mix(in srgb, var(--ink) 82%, transparent));
+  color: var(--paper);
+  -webkit-backdrop-filter: blur(22px) saturate(180%) brightness(1.08);
+  backdrop-filter: blur(22px) saturate(180%) brightness(1.08);
   font-size: 17px;
   font-weight: 600;
   white-space: nowrap;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.7),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.32),
-    inset 0 -10px 18px -10px rgba(0, 0, 0, 0.14),
-    0 1px 2px rgba(0, 0, 0, 0.08),
-    0 16px 36px -14px color-mix(in srgb, var(--tone) 60%, rgba(0, 0, 0, 0.3));
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+    inset 0 -10px 18px -10px var(--add-depth),
+    0 1px 2px rgba(0, 0, 0, 0.2),
+    0 16px 36px -14px rgba(0, 0, 0, 0.45);
   transition: transform 0.18s var(--spring);
 }
 /* The highlight a drop of glass carries on its crown. */
@@ -471,7 +473,7 @@ h1, p { margin: 0; }
   top: 3px;
   height: 50%;
   border-radius: 999px;
-  background: linear-gradient(to bottom, var(--glass-glint), rgba(255, 255, 255, 0.02));
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--glass-glint) 56%, transparent), rgba(255, 255, 255, 0));
   pointer-events: none;
 }
 .add svg { width: 20px; height: 20px; }
