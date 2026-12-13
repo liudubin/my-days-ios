@@ -17,6 +17,60 @@ const luminance = (hex) => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 const lightTone = (hex) => luminance(hex) > 0.25;
+/// The colour in a picker's terms: hue 0–360, saturation and brightness 0–1.
+const hexToHsv = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d + (g < b ? 6 : 0)) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h * 60, s: max ? d / max : 0, v: max };
+};
+const hsvToHex = (h, s, v) => {
+  const i = Math.floor(h / 60) % 6, f = h / 60 - Math.floor(h / 60);
+  const [p, q, t] = [v * (1 - s), v * (1 - f * s), v * (1 - (1 - f) * s)];
+  const [r, g, b] = [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][i];
+  return '#' + [r, g, b].map((c) => Math.round(c * 255).toString(16).padStart(2, '0')).join('').toUpperCase();
+};
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+
+/// A picker drawn in the page itself: a square for saturation and brightness over a rainbow strip for hue.
+/// The native <input type="color"> stays silent inside both WebViews, so nothing here depends on it.
+function Picker({ color, onChange }) {
+  const [hsv, setHsv] = useState(() => hexToHsv(color));
+  const area = useRef(null);
+  // A swatch chosen above moves the dot here too; our own drags come back as the same hex and are left alone.
+  useEffect(() => {
+    const next = hexToHsv(color);
+    if (hsvToHex(next.h, next.s, next.v) !== hsvToHex(hsv.h, hsv.s, hsv.v)) setHsv(next);
+  }, [color]);
+  const emit = (next) => {
+    setHsv(next);
+    onChange(hsvToHex(next.h, next.s, next.v));
+  };
+  const pickArea = (e) => {
+    const box = area.current.getBoundingClientRect();
+    emit({ ...hsv, s: clamp01((e.clientX - box.left) / box.width), v: 1 - clamp01((e.clientY - box.top) / box.height) });
+  };
+  const down = (e) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pickArea(e);
+  };
+  const move = (e) => { if (e.buttons) pickArea(e); };
+  const hue = `hsl(${hsv.h}, 100%, 50%)`;
+  const now = hsvToHex(hsv.h, hsv.s, hsv.v);
+  return (
+    <div className="picker">
+      <div className="sv" ref={area} style={{ '--h': hue }} onPointerDown={down} onPointerMove={move} role="slider"
+        aria-label={`${t.color} ${t.custom}`} aria-valuetext={now}>
+        <i className="sv-dot" style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, background: now }} />
+      </div>
+      <input className="hue" type="range" min="0" max="360" step="1" value={hsv.h} style={{ '--h': hue }}
+        aria-label={t.color} onChange={(e) => emit({ ...hsv, h: +e.target.value })} />
+      <div className="picker-hex">{now.toUpperCase()}</div>
+    </div>
+  );
+}
+
 const toneVars = (color) => ({
   '--tone': color,
   '--on-tone': lightTone(color) ? 'color-mix(in srgb, var(--tone) 30%, #17171a)' : '#fff',
@@ -302,7 +356,7 @@ function Editor({ event, onSave, onRemove, onClose }) {
   // 卡片的样子由人定：颜色自己挑，生日纪念日可以每年重复。
   const [color, setColor] = useState(event.color || COLORS[0]);
   const [yearly, setYearly] = useState(!!event.yearly);
-  const picker = useRef(null);
+  const [picking, setPicking] = useState(false);
   const [shown, setShown] = useState(false);
   const [pull, setPull] = useState(0);
   const [sure, setSure] = useState(false);
@@ -433,11 +487,10 @@ function Editor({ event, onSave, onRemove, onClose }) {
               aria-label={`${t.color} ${COLOR_NAMES[tone] || ''}`.trim()} onClick={() => setColor(tone)} />
           ))}
           <button type="button" className={`swatch custom${COLORS.includes(color) ? '' : ' picked'}`}
-            style={COLORS.includes(color) ? undefined : { '--c': color }} aria-pressed={!COLORS.includes(color)}
-            aria-label={`${t.color} ${t.custom}`} onClick={() => picker.current && picker.current.click()} />
-          <input ref={picker} type="color" className="color-input" value={color} tabIndex={-1}
-            aria-label={`${t.color} ${t.custom}`} onInput={(e) => setColor(e.target.value)} />
+            style={COLORS.includes(color) ? undefined : { '--c': color }} aria-pressed={picking || !COLORS.includes(color)}
+            aria-expanded={picking} aria-label={`${t.color} ${t.custom}`} onClick={() => setPicking(!picking)} />
         </div>
+        {picking && <Picker color={color} onChange={setColor} />}
 
         {isNew && can('calendar.getEvents') && (
           found && found.length ? (

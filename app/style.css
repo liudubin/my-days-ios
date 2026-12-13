@@ -728,12 +728,75 @@ h1, p { margin: 0; }
   background: conic-gradient(#ff6b4a, #f59e0b, #10b981, #0ea5b7, #4f6bff, #8b5cf6, #ff6b4a);
 }
 .swatch.custom.picked { background: var(--c); }
-.color-input {
+/* The picker itself: a square that goes white to hue across, hue to black upward; a rainbow strip under it. */
+.picker {
+  margin-top: 12px;
+  padding: 14px 16px 10px;
+  border-radius: 20px;
+  background: var(--glass-inner);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+.sv {
+  position: relative;
+  height: 150px;
+  border-radius: 14px;
+  cursor: crosshair;
+  touch-action: none;
+  background:
+    linear-gradient(to top, #000, transparent),
+    linear-gradient(to right, #fff, var(--h));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.sv-dot {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  transform: translate(-50%, -50%);
   pointer-events: none;
+}
+.hue {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 26px;
+  margin: 12px 0 0;
+  border-radius: 999px;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35), inset 0 1px 2px rgba(0, 0, 0, 0.15);
+  outline: none;
+  cursor: pointer;
+}
+.hue::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--h, #f00);
+  border: 3px solid #fff;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.hue::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--h, #f00);
+  border: 3px solid #fff;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+.hue:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.picker-hex {
+  margin-top: 8px;
+  text-align: center;
+  font-family: var(--rounded);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .calendar-link {
