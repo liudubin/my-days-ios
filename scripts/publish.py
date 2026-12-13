@@ -102,8 +102,8 @@ def main():
     if not assets:
         sys.exit("源仓库 Release 里没有资产")
 
-    body = ["**「我的倒数日」安装包**——每次构建自动更新，不用登录直接下载。", "",
-            f"构建 #{src['body'].split('#')[1].split('）')[0] if '#' in src['body'] else '?'} · 源码仓库私有。", "",
+    body = ["**「我的倒数日」安装包**——不用登录直接下载。", "",
+            (src["body"].strip().splitlines() or [""])[0] + " · 源码仓库私有。", "",
             "| 文件 | 大小 | SHA-256 | 用途 |", "|---|---|---|---|"]
     files = []
     for a in assets:

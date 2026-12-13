@@ -248,7 +248,7 @@ jobs:
           tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'ci-latest' }}
           files: MyDays-android.apk
           body: |
-            每次构建自动更新（构建 #${{ github.run_number }}）。
+            ${{ github.ref_type == 'tag' && format('**版本 {0}**（构建 #{1}）', github.ref_name, github.run_number) || format('每次构建自动更新（构建 #{0}）', github.run_number) }}
 
             **Android**：`MyDays-android.apk`，直接安装；第一次要在系统提示里给浏览器开「允许安装未知应用」。
             - 大小 ${{ env.APK_SIZE }} 字节 · SHA-256 `${{ env.APK_SHA }}`

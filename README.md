@@ -1,147 +1,181 @@
-# 我的倒数日 · iOS 独立版（IPA 工程）
+# 我的倒数日 · iOS / Android 独立版
 
-把 Fish Pocket 里的 Mini App「我的倒数日」（`~/apps/my-days`）包成一个能装到 iPhone/iPad 上的独立 App。
-壳是 Swift + WKWebView，里面跑的就是 Mini App 自己的 React 代码（打包成一个离线 `app.js`），
-`window.fishpocket` 的几个方法换成原生实现：存储走 UserDefaults，日历走 EventKit。
+把 Fish Pocket 里的 Mini App「我的倒数日」（`~/apps/my-days`，由示例「倒数日」复制而来）包成能装到 iPhone / iPad / Android 手机上的独立 App。
+界面就是 Mini App 自己的 React 代码（打成一个离线 bundle），外面套一层原生壳；原来由 Fish Pocket 宿主提供的 `window.fishpocket`（存储、日历）换成原生实现，又加了系统通知、120Hz、自定义颜色等独立版才有的东西。
 
-> **下载不用登录**：安装包和截图都同步在公开仓库 [liudubin/my-days-releases](https://github.com/liudubin/my-days-releases/releases/tag/latest)，
-> 源码和签名密钥留在本仓库（私有）。
->
-> 这台机器打不出 IPA（IPA 只能在 macOS + Xcode 上签出来）。这里准备好的是一个完整、校验过的 Xcode 工程，
-> 拷到 Mac 上跑一条命令就能出包。装机的 iPhone/iPad 需要 **iOS 17.0+**（Mini App 的样式用了 `color-mix()`，16.2 以前不支持）。
+| 亮色 | 深色 | iPad（宽屏两列） |
+|---|---|---|
+| ![](https://github.com/liudubin/my-days-releases/releases/download/latest/light.png) | ![](https://github.com/liudubin/my-days-releases/releases/download/latest/dark.png) | ![](https://github.com/liudubin/my-days-releases/releases/download/latest/ipad-light.png) |
 
-## 目录
+## 下载安装
+
+安装包和截图都在**公开**的下载仓库 [liudubin/my-days-releases](https://github.com/liudubin/my-days-releases/releases)，不用登录 GitHub。源码和签名密钥留在本仓库（私有）。
+
+### Android（Android 8.0+）
+
+1. 下载 `MyDays-android.apk`，点开安装。
+2. 系统会拦一次「不允许安装未知应用」→ 按提示给**浏览器**开「允许安装未知应用」→ 再点一次就装上了。只需开一次。
+3. 签名是固定的，以后新版直接覆盖安装，数据不丢。
+
+装不上时：提示「安装包无效 / 未签名」多半是文件没下完整（GitHub 在国内不稳）——Release 页面写着每个文件的字节数和 SHA-256，核对后换个网络重下。小米/华为的「纯净模式」要先关。
+
+### iOS（iOS 17+）
+
+iOS 不允许装未签名的 App，所以 IPA 要用你自己的 Apple ID 重签一次，三选一：
+
+- **[Sideloadly](https://sideloadly.io)**（Windows / Mac）：手机连电脑，把 `MyDays-unsigned.ipa` 拖进去，填 Apple ID，点 Start。免费账号 7 天过期，到期连电脑再签一次。
+- **[AltStore](https://altstore.io)**：同样用 Apple ID 签，装好后可在手机上刷新。
+- **付费开发者账号 → TestFlight**：手机上点链接直接装、不过期。要走这条看下面的 [TestFlight](#ios-正式签名--testflight)。
+
+首次打开要在「设置 → 通用 → VPN 与设备管理」里信任你的 Apple ID。
+
+## 功能
+
+- **一屏看清离重要日子还有几天**：最前面的日子是一张大卡，数字跳动着数上去；下面的日子一行一张，点一下换到前面。
+- **自定义卡片**：编辑器里六种快捷色，或者用取色器任意调；生日、纪念日可以打开「每年重复」，过了自动滚到明年。
+- **和系统日历互通**：新建时能从日历里挑未来一年的日程；已有的日子能一键加到系统日历。
+- **到日子提醒**：当天早上 9:00 弹一条「〈日子名〉— 就是今天」。iOS 本地通知 / Android 闹钟 + 通知，重启后自动重排；权限在第一次点屏幕时才弹。
+- **液态玻璃风格**：半透明磨砂卡片随自己的日子染色，顶部有冠部高光，背景的环境光跟着当前日子变色；深色模式单独调过。
+- **6 种语言**跟随系统（简中、繁中、英、日、韩、西），**120Hz**（ProMotion），**自适应屏幕**（手机竖屏 / 窄屏 / 平板与横屏两列）。
+- 音效是 Web Audio 现场合成的，没有音频文件；跟随静音开关。
+
+## 它是怎么做的
+
+```
+Mini App（React，~/apps/my-days/）
+   │  web/build.mjs 打包（esbuild，或 TypeScript 转译兜底）
+   ▼
+www/ ── index.html · app.js · app.css · fishpocket.js（页面侧桥接）· shell.css（安全区等壳样式）
+   │                      │
+   │ iOS: WKWebView       │ Android: WebView
+   ▼                      ▼
+Bridge.swift         Bridge.kt
+storage → UserDefaults   calendar → EventKit   notifications → UNUserNotificationCenter
+storage → SharedPreferences   calendar → CalendarContract / Intent   notifications → AlarmManager
+```
+
+两端的桥接用同一套回执协议（`window.__fp.resolve / reject`），所以页面代码一行都不用分平台。
+
+## 工程结构
 
 ```
 my-days-ios/
-├── .github/workflows/ipa.yml   GitHub Actions：云端 macOS 打 IPA + 截图，Ubuntu 打 APK（见下文）
-├── android/                    Android 工程（Gradle KTS + Kotlin；www 与图标不进仓库，由 prepare.sh / CI 生成）
-├── MyDays.xcodeproj/           Xcode 工程（含共享 scheme，命令行 -scheme MyDays 可用）
-├── MyDays/
-│   ├── App.swift               入口
-│   ├── SceneDelegate.swift     创建窗口
-│   ├── WebViewController.swift 一屏一个 WKWebView，加载 www/index.html
-│   ├── Bridge.swift            window.fishpocket 的原生侧（storage / calendar）
-│   ├── Info.plist              显示名、日历权限文案、启动屏颜色、支持方向
-│   ├── *.lproj/InfoPlist.strings  6 种语言的显示名与权限文案（取自 Mini App 的 app.json）
-│   ├── Assets.xcassets/        AppIcon 全尺寸 + AccentColor + PaperBackground（深浅色；图标 PNG 由脚本生成，不进仓库）
-│   └── www/                    ← 打包进 bundle 的网页（生成物，不进仓库；prepare.sh / CI 生成）
-├── app/                        Mini App 源码副本（App.jsx、i18n.js、saved.js、sound.js、style.css）
-├── web/                        把 app/ + React 打成 www/ 的工具
-│   ├── build.mjs               打包入口（有 esbuild 用 esbuild，没有就用 TypeScript 转译 + 内置打包器）
-│   ├── bundle-ts.mjs           后备打包路径
-│   ├── fishpocket.js           页面侧桥接：Promise ↔ WKScriptMessageHandler
-│   ├── shell.css               壳的补充样式（安全区、背景色），其余全部沿用 Mini App 的 style.css
-│   ├── test-bundle.mjs         在 Node 里给 bundle 做冒烟测试
-│   └── node_modules/           预装 react / react-dom / scheduler 18.3.1
+├── .github/workflows/ipa.yml   CI：macOS 打 IPA + 模拟器截图，Ubuntu 打 APK，发布到 Release
+├── MyDays.xcodeproj/           Xcode 工程（共享 scheme：xcodebuild -scheme MyDays）
+├── MyDays/                     iOS 壳
+│   ├── App.swift · SceneDelegate.swift
+│   ├── WebViewController.swift 一屏一个 WKWebView
+│   ├── Bridge.swift            fishpocket 的原生侧：存储 / 日历 / 通知
+│   ├── Info.plist · *.lproj/   显示名、权限文案（6 语言）、启动色、120Hz
+│   ├── Assets.xcassets/        图标（PNG 由脚本生成）· AccentColor · PaperBackground
+│   └── www/                    ← 生成物，不进仓库
+├── android/                    Android 壳（Gradle KTS + Kotlin）
+│   └── app/src/main/
+│       ├── java/…/MainActivity.kt · Bridge.kt · AlarmReceiver.kt · BootReceiver.kt
+│       ├── AndroidManifest.xml · res/（图标、主题、6 语言）
+│       └── assets/www/         ← 生成物，不进仓库
+├── app/                        Mini App 源码副本（App.jsx · i18n.js · saved.js · sound.js · style.css）
+├── web/                        打包工具：build.mjs · bundle-ts.mjs · fishpocket.js · shell.css · test-bundle.mjs
 ├── scripts/
-│   ├── make-icons.mjs          从 icon.svg 光栅化出 AppIcon 全尺寸（纯 JS，不依赖 ImageMagick）
-│   ├── gen-pbxproj.py          生成 project.pbxproj 与 scheme（一般不用再跑）
-│   └── check-pbxproj.py        校验工程文件引用完整（在没 Mac 的机器上用）
-├── prepare.sh                  克隆后第一次跑：生成图标 PNG 与网页 bundle（这两样不进仓库）
-├── build.sh                    macOS 上一键 archive + export → build/ipa/MyDays.ipa
-├── sync-app.sh                 把 ~/apps/my-days 里改过的源码同步进 app/ 并重新打包
-├── ExportOptions.plist         导出设置（默认 development 签名）
-└── icons/icon-1024.png         图标预览
+│   ├── make-icons.mjs          从 icon.svg 光栅化出 iOS 与 Android 全套图标（纯 JS）
+│   ├── publish.py              把本仓库 Release 的产物同步到公开下载仓库
+│   ├── gen-pbxproj.py          重新生成 project.pbxproj / scheme（一般不用跑）
+│   └── check-pbxproj.py        校验工程文件引用完整
+├── prepare.sh                  克隆后先跑：生成图标 + 网页 bundle，放进两端工程
+├── sync-app.sh                 把 ~/apps/my-days 改过的源码同步进 app/ 并重新打包、测试
+└── build.sh                    macOS 上一键 archive + export
 ```
 
-## 用 GitHub Actions 出 IPA（不需要 Mac）
+## 构建
 
-工程自带 [.github/workflows/ipa.yml](.github/workflows/ipa.yml)，在 GitHub 的 macOS 机器上打包：
+### 用 GitHub Actions（不需要 Mac，推荐）
 
-1. 打开仓库的 **Actions → Build IPA & APK → Run workflow**（`method` 保持 `unsigned`），等几分钟。
-2. 到公开仓库的 **[Releases → latest](https://github.com/liudubin/my-days-releases/releases/tag/latest)** 下载（或本仓库的 `ci-latest`，需登录）。
-   Actions 页面底部的 Artifacts 是备用入口，账号 artifact 配额满时会跳过，不影响 Release。
-3. 未签名的 IPA 用 [Sideloadly](https://sideloadly.io) / [AltStore](https://altstore.io)（登录自己的 Apple ID 自动重签，免费账号 7 天）或 [TrollStore](https://github.com/opa334/TrollStore) 装到手机。
+**Actions → Build IPA & APK → Run workflow**，几分钟后到下载仓库的 [Releases](https://github.com/liudubin/my-days-releases/releases) 拿。
+可选项：`method` 选 `signed` 用自己的 Apple 证书直装；`screenshots` 关掉省时间。
 
-打 tag（`v1.0.0` 这种）也会自动跑一次并发布成对应版本的 Release。普通 push 不触发，省 macOS 分钟数（免费账号每月约够跑 20–30 次）。
+**打版本**：`git tag v1.0.1 && git push origin v1.0.1`，自动构建并发布成同名 Release。普通 push 不触发（macOS runner 按 10 倍计分钟）。
 
-要用自己的证书直装（`signed`）：先在 **Settings → Secrets and variables → Actions** 配 5 个 secret——
-`BUILD_CERTIFICATE_BASE64`（钥匙串里导出的 .p12，`base64 -i cert.p12 | pbcopy`）、`P12_PASSWORD`、
-`BUILD_PROVISION_PROFILE_BASE64`（.mobileprovision 同样 base64）、`KEYCHAIN_PASSWORD`（随便一个口令）、
-`DEVELOPMENT_TEAM`（Team ID）；运行时把 `bundle_id` 改成描述文件对应的那个，`export_method` 与描述文件类型一致。
+**产物**：`MyDays-unsigned.ipa`、`MyDays-android.apk`（debug key 或你自己的 keystore 签）、`light.png` / `dark.png` / `ipad-light.png`。
 
-## 在 Mac 上出 IPA（4 步）
-
-> 从 GitHub 克隆后先跑一次 `./prepare.sh`（需要 Node 18+）：图标 PNG 和 `MyDays/www/` 是生成物，不在仓库里。
-
-1. **装 Xcode**（App Store，免费），装完在终端跑一次 `xcode-select -p` 确认指向 Xcode。
-2. **打开一次工程签名**：双击 `MyDays.xcodeproj` → 左侧点蓝色 MyDays → *Signing & Capabilities* →
-   勾 *Automatically manage signing* → *Team* 里选你的 Apple ID（没有就点 *Add an Account…* 登录，免费账号即可）。
-   顺手把 *Bundle Identifier* 改成你自己的（默认 `com.example.mydays`，自动签名要求全局唯一，否则会报错）。
-3. **关掉 Xcode，跑脚本**：
-   ```bash
-   chmod +x build.sh sync-app.sh
-   ./build.sh                 # 用 Xcode 里选好的 Team；产物在 build/ipa/MyDays.ipa
-   TEAM=ABCDE12345 ./build.sh # 或者命令行指定 Team ID
-   ```
-4. **装到手机**：Xcode → *Window → Devices and Simulators* → 选中 iPhone → 把 `MyDays.ipa` 拖进去；
-   或者用 Apple Configurator 2 / `ideviceinstaller`。首次打开要在手机 *设置 → 通用 → VPN与设备管理* 里信任开发者。
-
-`METHOD` 可换分发方式：`development`（装自己手机，默认）/ `ad-hoc`（登记过 UDID 的设备）/
-`enterprise`（企业证书）/ `app-store`（上架）。`CONFIG=Debug ./build.sh` 打调试版。
-
-## 改了 Mini App 之后
-
-在 Fish Pocket 里改的是 `~/apps/my-days/`，示例 `~/apps/days` 不用动。改完：
+### 在 Mac 上出 IPA
 
 ```bash
-./sync-app.sh        # 复制 5 个源码文件到 app/，重新打 www/，跑一遍冒烟测试
-./build.sh           # 再出 IPA
+./prepare.sh            # 生成图标与 www/（需要 Node 18+）
+./build.sh              # → build/ipa/MyDays.ipa（第一次先在 Xcode 里选好 Team，见下）
 ```
 
-第一次跑 `sync-app.sh` 会 `npm install`（装 esbuild/typescript，需要 Node 18+ 和网络）。之后离线即可。
-`APP_DIR=~/apps/其它目录 ./sync-app.sh` 可以换源目录。
+第一次：双击 `MyDays.xcodeproj` → *Signing & Capabilities* 选 Team（免费 Apple ID 即可），顺手把 Bundle ID 改成自己的。
+装到手机：Xcode → *Window → Devices and Simulators* 把 ipa 拖进去。`METHOD=ad-hoc ./build.sh` 换分发方式，`CONFIG=Debug` 打调试版。
 
-只想重打 bundle 不出 IPA：`cd web && node build.mjs`（然后 `node test-bundle.mjs` 看测试）。
+### 在本机出 APK
+
+```bash
+./prepare.sh
+cd android && gradle wrapper && ./gradlew assembleDebug
+# → android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+或者用 Android Studio 打开 `android/`。
+
+### 改了 Mini App 之后
+
+在 Fish Pocket 里改的是 `~/apps/my-days/`（示例 `~/apps/days` 不用动）：
+
+```bash
+./sync-app.sh           # 同步源码 → app/，重新打包，跑冒烟测试
+./build.sh              # 再出 IPA（或 push 后在 Actions 里 Run workflow）
+```
+
+## 配置
+
+### iOS 正式签名 / TestFlight
+
+在 **Settings → Secrets and variables → Actions** 配 5 个 secret，运行 workflow 时 `method` 选 `signed`：
+
+| Secret | 内容 |
+|---|---|
+| `BUILD_CERTIFICATE_BASE64` | 开发者证书 .p12（钥匙串访问里导出），`base64 -i cert.p12 \| pbcopy` |
+| `P12_PASSWORD` | 导出 .p12 时设的口令 |
+| `BUILD_PROVISION_PROFILE_BASE64` | 描述文件 .mobileprovision，同样 base64 |
+| `KEYCHAIN_PASSWORD` | CI 临时钥匙串的口令，随便 |
+| `DEVELOPMENT_TEAM` | Team ID（10 位） |
+
+运行时 `bundle_id` 改成描述文件对应的，`export_method` 与描述文件类型一致（development / ad-hoc / app-store）。
+
+### Android 正式签名
+
+默认用仓库里固定的 keystore（私有仓库内，CI 第一次自动生成）。上架前换成自己的：配 4 个 secret `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`，自动改用。
+
+### 自动同步到公开下载仓库
+
+下载仓库 [my-days-releases](https://github.com/liudubin/my-days-releases) 只放产物。CI 的 `Sync to public downloads` 需要本仓库 Secret 里有一个带 `repo` 权限的 `RELEASE_TOKEN` 才会跑；没配就手动：
+
+```bash
+python3 scripts/publish.py                                   # ci-latest → latest
+SOURCE_TAG=v1.0.1 PUBLIC_TAG=v1.0.1 python3 scripts/publish.py   # 发版本
+```
 
 ## 和 Fish Pocket 宿主的差异
 
-| 项目 | Fish Pocket 里 | 这个独立版 |
+| 项目 | Fish Pocket 里 | 独立版 |
 |---|---|---|
-| 数据存储 | `fishpocket.storage`，存 `.data/`，agent 可读写 | 同一个 API，存 UserDefaults（`fp.storage.days.v1`），只有本 App 能读写 |
-| 从日历挑 | `calendar.getEvents` | EventKit 读未来一年日程；首次会弹权限 |
-| 加到日历 | 系统编辑器 | `EKEventEditViewController` 预填好，点「添加」才成功 |
-| 顶部导航 | 宿主的导航栏 | 无，页面从状态栏下开始（`shell.css` 处理安全区） |
-| 声音 | Web Audio 合成 | 同（跟随静音开关，`navigator.audioSession = ambient`） |
-| 到日子提醒 | 宿主负责 | iOS 本地通知 / Android AlarmManager，到日子当天早上 9 点弹「就是今天」；第一次点屏幕时弹权限 |
-| 帧率 | 宿主决定 | iPhone 上放开到屏幕最高刷新率（ProMotion 120Hz），见下 |
-| `canUse()` | 宿主决定 | 四个方法都返回 true |
-
-## Android 版
-
-同一个壳思路换到 Android：Kotlin + `WebView`，加载打进 assets 的同一份 `www/`；`window.fishpocket` 由
-`android/app/src/main/java/com/example/mydays/Bridge.kt` 用 `addJavascriptInterface` 实现（存储 → SharedPreferences，
-日历 → `CalendarContract` 查询 / 系统「新建日程」Intent），回执协议与 iOS 完全一致，页面代码一行不改。
-
-- **拿 APK**：和 IPA 同一个 Release（`ci-latest`）里的 `MyDays-android.apk`。手机浏览器打开链接下载，
-  点开安装时系统会拦一次「不允许安装未知应用」→ 按提示给浏览器开「允许安装未知应用」→ 再点一次就装上了（Android 8 起的标准流程，只需开一次）。
-  下载完若提示「解析包出现问题」，多半是文件没下完整（GitHub 在国内网络不稳），重新下一遍。
-- **签名是固定的**：keystore 在这个私有仓库里（`android/keystore/release.jks`，CI 第一次自动生成），每次都用它签，
-  新版直接覆盖安装。要换成自己的（上架前）：Settings → Secrets 配 `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、
-  `ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`，自动改用。
-
-## 120Hz（ProMotion）
-
-Info.plist 里的 `CADisableMinimumFrameDurationOnPhone = YES` 去掉了 iOS 对 iPhone 默认的 60Hz 上限，
-在 ProMotion 机型（iPhone 13 Pro 起的 Pro 系列、iPad Pro）上，页面里的滚动、CSS 动画、`requestAnimationFrame`
-（数字跳动那种）都会跑到 120Hz；Mini App 的动画本来就是帧率无关的写法（rAF + transform/opacity 关键帧），不用改。
-静止时系统照旧自动降刷新率省电。
-
-真机验证：设置 → 辅助功能 → 动态效果 → 确认「限制帧速率」是关的；Xcode 跑 Debug 版，控制台会打印
-`[MyDays] 屏幕最高 120Hz`。
+| 数据存储 | `fishpocket.storage`，agent 可读写 | 同一个 API，存 UserDefaults / SharedPreferences，只有本 App 能读写 |
+| 从日历挑 | `calendar.getEvents` | EventKit / CalendarContract，读未来一年；首次弹权限 |
+| 加到日历 | 系统编辑器 | iOS `EKEventEditViewController` / Android 新建日程 Intent |
+| 到日子提醒 | 宿主负责 | 系统通知，当天 09:00 |
+| 顶部导航 | 宿主的导航栏 | 无，页面自己处理安全区 |
+| 帧率 | 宿主决定 | iOS 放开到屏幕最高刷新率（120Hz）；Android 跟随系统 |
 
 ## 常见问题
 
-- **`xcodebuild: error: Signing for "MyDays" requires a development team`**
-  没做第 2 步。打开 Xcode 选 Team，或 `TEAM=xxx ./build.sh`。
-- **自动签名报 Bundle ID 已被占用**
-  Xcode 里改成独一无二的，或 `BUNDLE_ID=com.你的名字.mydays ./build.sh`。
-- **免费账号装的 App 7 天后打不开**
-  Apple 对免费开发证书的限制，重新 `./build.sh` 装一次即可；付费开发者账号一年。
-- **图标想换**
-  替换 `~/apps/my-days/icon.svg`，然后 `node scripts/make-icons.mjs`（在 `web/` 里跑 `npm run icons` 也行），再 `./build.sh`。
-- **页面白屏 / 提示 "www/index.html 不在 bundle 里"**
-  Xcode 里确认 `MyDays/www` 是蓝色 folder reference 且在 *Build Phases → Copy Bundle Resources* 里。
-- **想在 Safari 里调试页面**
-  iPhone「设置 → Safari → 高级 → Web 检查器」打开，Mac 上 Safari「开发」菜单连这个 App 的 WebView。
+- **Android 装不上**：看提示是哪种——「未知应用」→ 给浏览器开权限；「安装包无效」→ 没下完整，核对字节数重下；「签名不一致」→ 卸载旧版再装（早期构建的 key 每次不同，现已固定）。
+- **iOS 免费账号 7 天过期**：重新签一次；想不过期走 TestFlight。
+- **`xcodebuild: Signing for "MyDays" requires a development team`**：Xcode 里选 Team，或 `TEAM=xxx ./build.sh`。
+- **Bundle ID 被占用**：Xcode 里改成独一无二的，或 `BUNDLE_ID=com.你的名字.mydays ./build.sh`。
+- **旧 Android 机上玻璃效果缺一块**：系统 WebView 太旧（Chrome 111 以前没有 `color-mix()`），更新 Android System WebView 即可。
+- **想换图标**：替换 `~/apps/my-days/icon.svg`，`node scripts/make-icons.mjs`，再构建。
+- **调试页面**：iPhone「设置 → Safari → 高级 → Web 检查器」打开，Mac 上 Safari「开发」菜单连这个 WebView；Android 用 Chrome 的 `chrome://inspect`。
+
+## 说明
+
+「倒数日」Mini App 随 Fish Pocket 附带，本仓库是它的个人改造版，供自己使用；示例本身没有改动。
