@@ -716,6 +716,60 @@ h1, p { margin: 0; }
 /* A row coming to the front and the card going back morph into each other. */
 ::view-transition-group(*) { animation-duration: 0.42s; animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1); }
 
+/* ---------- Screens other than a phone held upright ---------- */
+/* Narrow phones: the number gives a little, the edges come in. */
+@media (max-width: 380px) {
+  .page { padding-left: 12px; padding-right: 12px; }
+  .hero { padding: 18px 18px 20px; border-radius: 28px; }
+  .count-number b { font-size: clamp(88px, 31vw, 120px); }
+  .count-number span { font-size: 22px; }
+  .row { padding: 10px 14px 10px 10px; gap: 12px; }
+}
+
+/* Wide screens — tablets, foldables opened, a phone on its side: the day in front stays put on the
+   left while the list scrolls on the right, and the buttons move to the corner the thumb rests in. */
+@media (min-width: 700px) {
+  .page {
+    max-width: 1040px;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    column-gap: 22px;
+    align-items: start;
+    padding-top: 16px;
+    padding-bottom: 40px;
+  }
+  .hero {
+    grid-column: 1;
+    grid-row: 1;
+    position: sticky;
+    top: calc(16px + env(safe-area-inset-top));
+    min-height: min(72dvh, 580px);
+  }
+  .rows {
+    grid-column: 2;
+    grid-row: 1;
+    margin-top: 0;
+  }
+  .empty { grid-column: 1 / -1; margin-top: 8dvh; }
+  .page::after { display: none; }
+  .add {
+    left: auto;
+    right: 28px;
+    transform: none;
+  }
+  .add:active { transform: scale(0.94); }
+  .sound {
+    left: auto;
+    right: calc(28px + 176px);
+  }
+}
+
+/* Short and wide (a phone on its side): the card keeps its number inside the viewport height. */
+@media (min-width: 700px) and (max-height: 520px) {
+  .hero { min-height: 0; }
+  .count-number b { font-size: clamp(72px, 18dvh, 120px); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero, .rows li { animation: none; }
   .sheet, .sheet-backdrop { transition: none; }

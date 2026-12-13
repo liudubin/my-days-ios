@@ -26,6 +26,7 @@ class MainActivity : AppCompatActivity() {
         webView = WebView(this)
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true // localStorage：重启后数据仍在
+        webView.settings.textZoom = 100 // 页面自己按屏宽适配；再叠系统字体缩放会把大数字撑出卡片
         webView.settings.allowFileAccess = false
         webView.settings.allowContentAccess = false
         webView.addJavascriptInterface(bridge, "AndroidBridge")

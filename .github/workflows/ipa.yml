@@ -163,6 +163,8 @@ jobs:
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      # 没有 secrets 时用的固定 keystore 口令（仓库私有；上架前请换成自己的 keystore 并配 secrets）
+      DEFAULT_KS_PASSWORD: mydays-android-2026
     steps:
       - uses: actions/checkout@v4
 
@@ -184,16 +186,30 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: 解出正式签名（配置了 secrets 时）
-        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
+      - name: 签名材料：有 secrets 用 secrets；否则用仓库里固定的 keystore（第一次自动生成并提交回来，之后不变）
         run: |
           set -eu
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            KS="$RUNNER_TEMP/release.jks"; PW="$ANDROID_KEYSTORE_PASSWORD"; AL="$ANDROID_KEY_ALIAS"; KPW="$ANDROID_KEY_PASSWORD"
+          else
+            if [ ! -f android/keystore/release.jks ]; then
+              mkdir -p android/keystore
+              keytool -genkeypair -keystore android/keystore/release.jks -alias mydays -keyalg RSA -keysize 2048 -validity 10950 \
+                -storepass "$DEFAULT_KS_PASSWORD" -keypass "$DEFAULT_KS_PASSWORD" -dname "CN=MyDays, O=MyDays, C=CN"
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add android/keystore/release.jks
+              git commit -m "chore(android): 固定签名 keystore，覆盖安装不再冲突"
+              git push origin HEAD:main
+            fi
+            KS="$GITHUB_WORKSPACE/android/keystore/release.jks"; PW="$DEFAULT_KS_PASSWORD"; AL=mydays; KPW="$DEFAULT_KS_PASSWORD"
+          fi
           {
-            echo "MYDAYS_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore"
-            echo "MYDAYS_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
-            echo "MYDAYS_KEY_ALIAS=$ANDROID_KEY_ALIAS"
-            echo "MYDAYS_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+            echo "MYDAYS_KEYSTORE_PATH=$KS"
+            echo "MYDAYS_KEYSTORE_PASSWORD=$PW"
+            echo "MYDAYS_KEY_ALIAS=$AL"
+            echo "MYDAYS_KEY_PASSWORD=$KPW"
           } >> "$GITHUB_ENV"
 
       - name: Gradle assembleRelease
@@ -264,6 +280,17 @@ jobs:
           xcrun simctl ui booted appearance dark
           sleep 3
           xcrun simctl io booted screenshot shots/dark.png
+          xcrun simctl shutdown booted || true
+          # iPad 一张：看宽屏两列布局
+          PAD=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['name'] for rt in d if 'iOS' in rt for x in d[rt] if 'iPad' in x['name']))")
+          echo "ipad: $PAD"
+          xcrun simctl boot "$PAD" || true
+          xcrun simctl bootstatus "$PAD" -b
+          xcrun simctl install booted build/sim/Build/Products/Release-iphonesimulator/MyDays.app
+          xcrun simctl ui booted appearance light
+          xcrun simctl launch booted com.example.mydays
+          sleep 7
+          xcrun simctl io booted screenshot shots/ipad-light.png
           xcrun simctl shutdown booted || true
           ls -la shots
 

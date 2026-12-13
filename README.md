@@ -110,12 +110,17 @@ my-days-ios/
 `android/app/src/main/java/com/example/mydays/Bridge.kt` 用 `addJavascriptInterface` 实现（存储 → SharedPreferences，
 日历 → `CalendarContract` 查询 / 系统「新建日程」Intent），回执协议与 iOS 完全一致，页面代码一行不改。
 
-- **拿 APK**：和 IPA 同一个 Release（`ci-latest`）里的 `MyDays-android.apk`，直接安装（需允许「安装未知来源应用」）。
-  默认用 CI 自动生成的 key 签名——装得上、能用，只是每次构建的 key 不同，覆盖安装会提示卸载旧版。
-- **正式签名**（要上架或想覆盖安装）：仓库 Settings → Secrets 配 `ANDROID_KEYSTORE_BASE64`（`base64 -i release.keystore`）、
-  `ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`，之后自动改用正式签名。
+- **拿 APK**：和 IPA 同一个 Release（`ci-latest`）里的 `MyDays-android.apk`。手机浏览器打开链接下载，
+  点开安装时系统会拦一次「不允许安装未知应用」→ 按提示给浏览器开「允许安装未知应用」→ 再点一次就装上了（Android 8 起的标准流程，只需开一次）。
+  下载完若提示「解析包出现问题」，多半是文件没下完整（GitHub 在国内网络不稳），重新下一遍。
+- **签名是固定的**：第一次构建时 CI 自动生成 `android/keystore/release.jks` 并提交进仓库，之后每次都用它签——
+  所以新版直接覆盖安装，不会提示「与现有软件包冲突」。要换成自己的 keystore（上架前）：仓库 Settings → Secrets 配
+  `ANDROID_KEYSTORE_BASE64`（`base64 -i release.jks`）、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`，自动改用。
 - **本地构建**：装 Android Studio，打开 `android/` 目录（先跑过 `./prepare.sh`），或命令行 `cd android && gradle wrapper && ./gradlew assembleDebug`。
 - **要求**：Android 8.0+（minSdk 26）；系统 WebView 要比较新（Chrome 111 以后，2023 年起自动更新）才有 `color-mix()` 和 View Transition，旧 WebView 会缺玻璃染色但不影响使用。
+- **自适应屏幕**（iOS 同样生效）：手机竖屏是原本的上下布局；宽 ≥ 700px（平板、折叠屏展开、横屏）改成两列——主卡固定在左、
+  列表在右滚、按钮挪到右下角；≤ 380px 的窄屏数字略小、边距收紧；横屏矮屏时数字按高度收缩。Android 上把 WebView 的
+  字体缩放固定为 100%，避免系统「字体大小」把大数字撑出卡片。
 
 ## 120Hz（ProMotion）
 
