@@ -121,7 +121,7 @@ h1, p { margin: 0; }
   flex-direction: column;
   min-height: min(58dvh, 440px);
   padding: 22px 24px 24px;
-  color: #fff;
+  color: var(--on-tone, #fff);
   border-radius: 34px;
   overflow: hidden;
   background:
@@ -236,7 +236,7 @@ h1, p { margin: 0; }
   line-height: 0.98;
   letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  text-shadow: 0 10px 30px var(--on-tone-shadow, rgba(0, 0, 0, 0.12));
 }
 
 .count-number span {
@@ -349,7 +349,7 @@ h1, p { margin: 0; }
   font-size: 11px;
   font-weight: 700;
   line-height: 19px;
-  color: #fff;
+  color: var(--on-tone, #fff);
   background: var(--leaf-shade);
   white-space: nowrap;
   overflow: hidden;
@@ -362,8 +362,8 @@ h1, p { margin: 0; }
   font-family: var(--rounded);
   font-size: 22px;
   font-weight: 700;
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+  color: var(--on-tone, #fff);
+  text-shadow: 0 1px 2px var(--on-tone-shadow, rgba(0, 0, 0, 0.18));
 }
 
 .row-title {
@@ -537,7 +537,7 @@ h1, p { margin: 0; }
   width: 100%;
   max-width: 560px;
   margin: 0 auto;
-  height: calc(100dvh - 20px);
+  height: calc(100dvh - env(safe-area-inset-top, 0px) - 36px);
   overflow-y: auto;
   padding: 0 16px calc(24px + env(safe-area-inset-bottom));
   background: var(--glass-thick);
@@ -590,7 +590,7 @@ h1, p { margin: 0; }
   min-height: 176px;
   margin: 10px 0 18px;
   padding: 18px 20px;
-  color: #fff;
+  color: var(--on-tone, #fff);
   border-radius: 28px;
   overflow: hidden;
   background:
@@ -724,6 +724,17 @@ h1, p { margin: 0; }
     inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 .swatch:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.swatch.custom {
+  background: conic-gradient(#ff6b4a, #f59e0b, #10b981, #0ea5b7, #4f6bff, #8b5cf6, #ff6b4a);
+}
+.swatch.custom.picked { background: var(--c); }
+.color-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
 
 .calendar-link {
   width: 100%;

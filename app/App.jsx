@@ -9,6 +9,20 @@ const KEY = 'days.v1';
 const PICK_KEY = 'days.front';
 const COLORS = ['#4F6BFF', '#FF6B4A', '#F59E0B', '#10B981', '#8B5CF6', '#0EA5B7'];
 const COLOR_NAMES = { '#4F6BFF': '蓝', '#FF6B4A': '橙', '#F59E0B': '琥珀', '#10B981': '绿', '#8B5CF6': '紫', '#0EA5B7': '青' };
+
+/// The colour the card's own words are written in: white on a dark tone, a deep ink on a light one.
+const luminance = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const lightTone = (hex) => luminance(hex) > 0.25;
+const toneVars = (color) => ({
+  '--tone': color,
+  '--on-tone': lightTone(color) ? 'color-mix(in srgb, var(--tone) 30%, #17171a)' : '#fff',
+  '--on-tone-shadow': lightTone(color) ? 'rgba(255, 255, 255, 0.35)' : 'rgba(0, 0, 0, 0.14)',
+  '--leaf-shade': lightTone(color) ? 'rgba(255, 255, 255, 0.38)' : 'rgba(0, 0, 0, 0.16)',
+});
 const DAY = 86400000;
 
 /// The phone's side of the app, where Fish Pocket offers it: nothing happens elsewhere.
@@ -239,7 +253,7 @@ function Hero({ event, onEdit }) {
   const days = offset(event);
   const number = useCountUp(Math.abs(days));
   return (
-    <section className="hero" style={{ '--tone': event.color, viewTransitionName: `day-${event.id}` }}>
+    <section className="hero" style={{ ...toneVars(event.color), viewTransitionName: `day-${event.id}` }}>
       <span className="hero-rings" aria-hidden="true" />
       <header className="hero-head">
         <h1>{event.title}</h1>
@@ -260,7 +274,7 @@ function Row({ event, onPick }) {
   const days = offset(event);
   const date = parse(event.date);
   return (
-    <button className="row" style={{ '--tone': event.color, viewTransitionName: `day-${event.id}` }} onClick={onPick}>
+    <button className="row" style={{ ...toneVars(event.color), viewTransitionName: `day-${event.id}` }} onClick={onPick}>
       <span className="leaf" aria-hidden="true">
         <i>{monthName.format(date)}</i>
         <b>{date.getDate()}</b>
@@ -288,6 +302,7 @@ function Editor({ event, onSave, onRemove, onClose }) {
   // 卡片的样子由人定：颜色自己挑，生日纪念日可以每年重复。
   const [color, setColor] = useState(event.color || COLORS[0]);
   const [yearly, setYearly] = useState(!!event.yearly);
+  const picker = useRef(null);
   const [shown, setShown] = useState(false);
   const [pull, setPull] = useState(0);
   const [sure, setSure] = useState(false);
@@ -390,7 +405,7 @@ function Editor({ event, onSave, onRemove, onClose }) {
           <button type="submit" className="link strong" disabled={!valid}>{t.save}</button>
         </header>
 
-        <div className="preview" style={{ '--tone': color }} aria-hidden="true">
+        <div className="preview" style={toneVars(color)} aria-hidden="true">
           <span className="hero-rings" />
           <span className="preview-title">{title.trim() || t.namePlaceholder}</span>
           <span className="preview-count"><Count days={days} /></span>
@@ -417,6 +432,11 @@ function Editor({ event, onSave, onRemove, onClose }) {
             <button type="button" key={tone} className="swatch" style={{ '--c': tone }} aria-pressed={color === tone}
               aria-label={`${t.color} ${COLOR_NAMES[tone] || ''}`.trim()} onClick={() => setColor(tone)} />
           ))}
+          <button type="button" className={`swatch custom${COLORS.includes(color) ? '' : ' picked'}`}
+            style={COLORS.includes(color) ? undefined : { '--c': color }} aria-pressed={!COLORS.includes(color)}
+            aria-label={`${t.color} ${t.custom}`} onClick={() => picker.current && picker.current.click()} />
+          <input ref={picker} type="color" className="color-input" value={color} tabIndex={-1}
+            aria-label={`${t.color} ${t.custom}`} onInput={(e) => setColor(e.target.value)} />
         </div>
 
         {isNew && can('calendar.getEvents') && (
