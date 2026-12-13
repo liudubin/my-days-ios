@@ -45,11 +45,12 @@ my-days-ios/
 
 工程自带 [.github/workflows/ipa.yml](.github/workflows/ipa.yml)，在 GitHub 的 macOS 机器上打包：
 
-1. 打开仓库的 **Actions → Build IPA → Run workflow**。
-2. `method` 选 `unsigned`（默认，零配置）→ 跑完在页面底部 **Artifacts** 下载 `MyDays-unsigned-ipa`，里面是 `MyDays-unsigned.ipa`。
+1. 打开仓库的 **Actions → Build IPA → Run workflow**（`method` 保持 `unsigned`），等 1–2 分钟。
+2. 到 **Releases → CI 最新构建** 下载 `MyDays-unsigned.ipa`（直接链接：`releases/download/ci-latest/MyDays-unsigned.ipa`）。
+   Actions 页面底部的 Artifacts 是备用入口，账号 artifact 配额满时会跳过，不影响 Release。
 3. 未签名的 IPA 用 [Sideloadly](https://sideloadly.io) / [AltStore](https://altstore.io)（登录自己的 Apple ID 自动重签，免费账号 7 天）或 [TrollStore](https://github.com/opa334/TrollStore) 装到手机。
 
-打 tag（`v1.0.0` 这种）也会自动跑一次。普通 push 不触发，省 macOS 分钟数（免费账号每月约够跑 20–30 次）。
+打 tag（`v1.0.0` 这种）也会自动跑一次并发布成对应版本的 Release。普通 push 不触发，省 macOS 分钟数（免费账号每月约够跑 20–30 次）。
 
 要用自己的证书直装（`signed`）：先在 **Settings → Secrets and variables → Actions** 配 5 个 secret——
 `BUILD_CERTIFICATE_BASE64`（钥匙串里导出的 .p12，`base64 -i cert.p12 | pbcopy`）、`P12_PASSWORD`、
