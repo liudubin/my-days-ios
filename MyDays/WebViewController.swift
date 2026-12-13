@@ -15,7 +15,7 @@ final class WebViewController: UIViewController, WKNavigationDelegate {
         configuration.userContentController = Bridge.userContentController(for: bridge)
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
         // localStorage 走默认数据存储，重启 app 后仍在。
-        configuration.dataStore = .default()
+        configuration.websiteDataStore = .default()
 
         webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = self
@@ -37,6 +37,11 @@ final class WebViewController: UIViewController, WKNavigationDelegate {
         bridge.webView = webView
         bridge.presenter = self
 
+        // 深浅色切换时刷新状态栏字色（iOS 17+ 的 trait 变化注册，替代已废弃的 traitCollectionDidChange）。
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (controller: WebViewController, _) in
+            controller.setNeedsStatusBarAppearanceUpdate()
+        }
+
         guard let page = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www"),
               let folder = Bundle.main.url(forResource: "www", withExtension: nil) else {
             showLoadError("www/index.html 不在 bundle 里：请检查 Xcode 里 MyDays/www 是否以 folder reference 加入 Copy Bundle Resources。")
@@ -53,13 +58,6 @@ final class WebViewController: UIViewController, WKNavigationDelegate {
     // 状态栏字色跟随深浅色，与页面的 --paper 背景相反。
     override var preferredStatusBarStyle: UIStatusBarStyle {
         traitCollection.userInterfaceStyle == .dark ? .lightContent : .darkContent
-    }
-
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        if previousTraitCollection?.hasDifferentColorAppearance(comparedTo: traitCollection) == true {
-            setNeedsStatusBarAppearanceUpdate()
-        }
     }
 
     // MARK: - WKNavigationDelegate
