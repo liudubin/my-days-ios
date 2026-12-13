@@ -36,6 +36,7 @@ on:
 
 permissions:
   contents: write   # 发布 Release 要写权限
+  actions: write    # 第一次构建把自动生成的 Android 签名写进 Secrets（仓库公开，密钥不能进代码）
 
 concurrency:
   group: ipa-${{ github.ref }}
@@ -158,7 +159,7 @@ jobs:
 
   android:
     # Android 版：Kotlin + WebView 壳，GitHub 的 Ubuntu 机器上 Gradle 出 APK。
-    # 默认用 CI 自动生成的 debug key 签（装得上、不能上架）；配了下面四个 secret 就用正式签名。
+    # 签名放在 Secrets 里：第一次构建自动生成一份写进去，之后不变（覆盖安装不冲突）；换成自己的也走同一组 Secrets。
     name: Build APK (Android)
     needs: build
     runs-on: ubuntu-latest
@@ -167,8 +168,7 @@ jobs:
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      # 没有 secrets 时用的固定 keystore 口令（仓库私有；上架前请换成自己的 keystore 并配 secrets）
-      DEFAULT_KS_PASSWORD: mydays-android-2026
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -190,24 +190,21 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: 签名材料：有 secrets 用 secrets；否则用仓库里固定的 keystore（第一次自动生成并提交回来，之后不变）
+      - name: 签名材料：从 Secrets 取；第一次没有就生成一份并存进 Secrets（密钥文件不进仓库）
         run: |
           set -eu
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            KS="$RUNNER_TEMP/release.jks"; PW="$ANDROID_KEYSTORE_PASSWORD"; AL="$ANDROID_KEY_ALIAS"; KPW="$ANDROID_KEY_PASSWORD"
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
+            KS="$RUNNER_TEMP/release.p12"; PW="$ANDROID_KEYSTORE_PASSWORD"; AL="$ANDROID_KEY_ALIAS"; KPW="$ANDROID_KEY_PASSWORD"
           else
-            if [ ! -f android/keystore/release.jks ]; then
-              mkdir -p android/keystore
-              keytool -genkeypair -keystore android/keystore/release.jks -alias mydays -keyalg RSA -keysize 2048 -validity 10950 \
-                -storepass "$DEFAULT_KS_PASSWORD" -keypass "$DEFAULT_KS_PASSWORD" -dname "CN=MyDays, O=MyDays, C=CN"
-              git config user.name "github-actions[bot]"
-              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-              git add android/keystore/release.jks
-              git commit -m "chore(android): 固定签名 keystore，覆盖安装不再冲突"
-              git push origin HEAD:main
-            fi
-            KS="$GITHUB_WORKSPACE/android/keystore/release.jks"; PW="$DEFAULT_KS_PASSWORD"; AL=mydays; KPW="$DEFAULT_KS_PASSWORD"
+            PW=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore "$RUNNER_TEMP/release.p12" -storetype PKCS12 -alias mydays -keyalg RSA -keysize 2048 -validity 10950 \
+              -storepass "$PW" -keypass "$PW" -dname "CN=MyDays, O=MyDays, C=CN"
+            base64 < "$RUNNER_TEMP/release.p12" | gh secret set ANDROID_KEYSTORE_BASE64
+            gh secret set ANDROID_KEYSTORE_PASSWORD --body "$PW"
+            gh secret set ANDROID_KEY_ALIAS --body mydays
+            gh secret set ANDROID_KEY_PASSWORD --body "$PW"
+            KS="$RUNNER_TEMP/release.p12"; AL=mydays; KPW="$PW"
           fi
           {
             echo "MYDAYS_KEYSTORE_PATH=$KS"

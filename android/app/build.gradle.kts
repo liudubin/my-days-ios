@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// 有这组环境变量就用正式签名，没有就用本机/CI 自动生成的 debug key 签——装得上，只是不能上架。
+// 有这组环境变量就用 Secrets 里的签名（CI 会设），没有就用本机 debug key——装得上，只是不能上架。
 val keystorePath = System.getenv("MYDAYS_KEYSTORE_PATH")
 
 android {
@@ -23,6 +23,7 @@ android {
         if (keystorePath != null) {
             create("release") {
                 storeFile = file(keystorePath)
+                storeType = "PKCS12"
                 storePassword = System.getenv("MYDAYS_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("MYDAYS_KEY_ALIAS")
                 keyPassword = System.getenv("MYDAYS_KEY_PASSWORD")

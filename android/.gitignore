@@ -11,3 +11,6 @@ app/src/main/assets/www/
 # 图标由 scripts/make-icons.mjs 生成
 app/src/main/res/mipmap-*/
 app/src/main/res/drawable/ic_launcher_background.xml
+
+# 签名密钥只存在 GitHub Secrets
+keystore/
