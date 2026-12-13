@@ -2,9 +2,10 @@
    自己不处理状态栏。这里让页面从安全区下面开始，并把 .page 的高度相应减掉，
    其余全部沿用 Mini App 自己的 style.css（由 esbuild 打包成 app.css）。 */
 
-#root { padding-top: env(safe-area-inset-top); }
+/* 宿主原来在上面有导航栏，卡片离顶 8px 就够；独立成 App 后直接贴着状态栏，再多留一截。 */
+#root { padding-top: calc(env(safe-area-inset-top, 0px) + 10px); }
 
-.page { min-height: calc(100dvh - env(safe-area-inset-top)); }
+.page { min-height: calc(100dvh - env(safe-area-inset-top, 0px) - 10px); }
 
 /* 关掉双击缩放，保留捏合与滚动 */
 html, body { touch-action: manipulation; }

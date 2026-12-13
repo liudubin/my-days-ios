@@ -27,6 +27,10 @@ on:
         description: "Bundle Identifier（signed 时要与描述文件一致）"
         type: string
         default: com.example.mydays
+      screenshots:
+        description: "在 iOS 模拟器里截图（多花约 4 分钟 macOS）"
+        type: boolean
+        default: true
   push:
     tags: ["v*"]
 
@@ -246,6 +250,7 @@ jobs:
     # 在模拟器里真跑一遍，亮色暗色各截一张，发到同一个 Release——不用装到手机就能看效果。
     name: Screenshots (iOS Simulator)
     needs: [build, android]
+    if: ${{ github.event_name == 'push' || inputs.screenshots }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
