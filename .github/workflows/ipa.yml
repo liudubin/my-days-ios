@@ -253,7 +253,7 @@ jobs:
             **Android**：`MyDays-android.apk`，直接安装；第一次要在系统提示里给浏览器开「允许安装未知应用」。
             - 大小 ${{ env.APK_SIZE }} 字节 · SHA-256 `${{ env.APK_SHA }}`
             - 装不上提示「安装包无效 / 未签名」→ 多半没下完整（GitHub 在国内不稳），核对上面的字节数后重下。
-          - 新版直接覆盖安装（签名固定）。
+            - 新版直接覆盖安装（签名固定）。
 
             **iOS**：`MyDays-unsigned.ipa`，未签名，用 Sideloadly / AltStore 重签安装。
 
