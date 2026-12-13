@@ -31,7 +31,7 @@ on:
     tags: ["v*"]
 
 permissions:
-  contents: read
+  contents: write   # 发布 Release 要写权限
 
 concurrency:
   group: ipa-${{ github.ref }}
@@ -129,7 +129,20 @@ jobs:
             -exportOptionsPlist build/ExportOptions.plist -exportPath build/ipa
           ls -la build/ipa
 
-      - name: 上传 IPA
+      - name: 发布到 Release（主要下载入口，不占 artifact 配额）
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'ci-latest' }}
+          name: ${{ github.ref_type == 'tag' && github.ref_name || 'CI 最新构建' }}
+          prerelease: ${{ github.ref_type != 'tag' }}
+          files: |
+            build/*.ipa
+            build/ipa/*.ipa
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 上传 Artifacts（备用入口；账号配额满时跳过）
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: MyDays-${{ env.METHOD }}-ipa
@@ -137,4 +150,4 @@ jobs:
             build/*.ipa
             build/ipa/*.ipa
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
