@@ -73,7 +73,13 @@ function runEsbuild() {
     dev ? '--sourcemap' : '--minify',
   ];
   console.log('$ ' + [esbuild, ...args].join(' '));
-  execFileSync(esbuild, args, { stdio: 'inherit', cwd: here });
+  // app/ 在 web/ 的上一级，esbuild 从导入文件所在目录向上找 node_modules 找不到 web/node_modules，
+  // 用 NODE_PATH 把它加进解析路径（esbuild 认这个变量）。
+  execFileSync(esbuild, args, {
+    stdio: 'inherit',
+    cwd: here,
+    env: { ...process.env, NODE_PATH: join(here, 'node_modules') },
+  });
   return true;
 }
 
