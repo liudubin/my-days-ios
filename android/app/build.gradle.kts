@@ -19,13 +19,22 @@ android {
     }
 
     signingConfigs {
+        // 三种签名方案全开：v2/v3 是 Android 7+ 的正路，v1 兼容那些只认 META-INF 证书的旧安装器/文件管理器
         if (keystorePath != null) {
             create("release") {
                 storeFile = file(keystorePath)
                 storePassword = System.getenv("MYDAYS_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("MYDAYS_KEY_ALIAS")
                 keyPassword = System.getenv("MYDAYS_KEY_PASSWORD")
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
+        }
+        getByName("debug") {
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
 
