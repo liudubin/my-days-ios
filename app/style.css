@@ -32,8 +32,8 @@
   --danger-fill: #c8322f;
   --glass-glint: rgba(255, 255, 255, 0.6);
   --sheen: rgba(255, 255, 255, 0.5);
-  --glass-btn-top: rgba(255, 255, 255, 0.5);
-  --glass-btn-bottom: rgba(255, 255, 255, 0.28);
+  --glass-btn-top: rgba(255, 255, 255, 0.4);
+  --glass-btn-bottom: rgba(255, 255, 255, 0.18);
   --sheen-dim: rgba(255, 255, 255, 0.06);
   --sheen-tail: rgba(255, 255, 255, 0.2);
   --leaf: color-mix(in srgb, var(--tone) 70%, #1b1b3a);
@@ -63,8 +63,8 @@
     --danger: #ff7b7f;
     --glass-glint: rgba(255, 255, 255, 0.26);
     --sheen: rgba(255, 255, 255, 0.14);
-    --glass-btn-top: rgba(66, 66, 80, 0.5);
-    --glass-btn-bottom: rgba(40, 40, 52, 0.36);
+    --glass-btn-top: rgba(70, 70, 86, 0.44);
+    --glass-btn-bottom: rgba(44, 44, 58, 0.3);
     --sheen-dim: rgba(255, 255, 255, 0.03);
     --sheen-tail: rgba(255, 255, 255, 0.07);
     --leaf: color-mix(in srgb, var(--tone) 70%, #000);
@@ -108,7 +108,8 @@ h1, p { margin: 0; }
     radial-gradient(46% 32% at 16% 10%, color-mix(in srgb, var(--tone) 28%, transparent) 0%, transparent 72%),
     radial-gradient(80% 40% at 64% 62%, color-mix(in srgb, var(--tone) 15%, transparent) 0%, transparent 74%),
     radial-gradient(40% 30% at 90% 30%, color-mix(in srgb, #ff8a5c 12%, transparent) 0%, transparent 72%),
-    radial-gradient(52% 40% at 50% 104%, color-mix(in srgb, #14b8a6 10%, transparent) 0%, transparent 72%);
+    radial-gradient(60% 34% at 50% 96%, color-mix(in srgb, var(--tone) 22%, transparent) 0%, transparent 74%),
+    radial-gradient(40% 26% at 12% 92%, color-mix(in srgb, #14b8a6 9%, transparent) 0%, transparent 72%);
   opacity: var(--ambient);
 }
 
@@ -453,8 +454,8 @@ h1, p { margin: 0; }
      beside it so it reads as the main thing, with the page showing through underneath. */
   background: linear-gradient(to bottom, var(--glass-btn-top), var(--glass-btn-bottom));
   color: var(--ink);
-  -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.12);
-  backdrop-filter: blur(22px) saturate(190%) brightness(1.12);
+  -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.04);
+  backdrop-filter: blur(22px) saturate(190%) brightness(1.04);
   font-size: 17px;
   font-weight: 600;
   white-space: nowrap;
