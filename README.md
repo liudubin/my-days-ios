@@ -9,23 +9,6 @@
 
 
 
-### Android（Android 8.0+）
-
-1. 下载 `MyDays-android.apk`，点开安装。
-2. 系统会拦一次「不允许安装未知应用」→ 按提示给**浏览器**开「允许安装未知应用」→ 再点一次就装上了。只需开一次。
-3. 签名是固定的，以后新版直接覆盖安装，数据不丢。
-
-装不上时：提示「安装包无效 / 未签名」多半是文件没下完整（GitHub 在国内不稳）——Release 页面写着每个文件的字节数和 SHA-256，核对后换个网络重下。小米/华为的「纯净模式」要先关。
-
-### iOS（iOS 17+）
-
-iOS 不允许装未签名的 App，所以 IPA 要用你自己的 Apple ID 重签一次，三选一：
-
-- **[Sideloadly](https://sideloadly.io)**（Windows / Mac）：手机连电脑，把 `MyDays-unsigned.ipa` 拖进去，填 Apple ID，点 Start。免费账号 7 天过期，到期连电脑再签一次。
-- **[AltStore](https://altstore.io)**：同样用 Apple ID 签，装好后可在手机上刷新。
-- **付费开发者账号 → TestFlight**：手机上点链接直接装、不过期。要走这条看下面的 [TestFlight](#ios-正式签名--testflight)。
-
-首次打开要在「设置 → 通用 → VPN 与设备管理」里信任你的 Apple ID。
 
 ## 功能
 
@@ -124,34 +107,6 @@ cd android && gradle wrapper && ./gradlew assembleDebug
 ./build.sh              # 再出 IPA（或 push 后在 Actions 里 Run workflow）
 ```
 
-## 配置
-
-### iOS 正式签名 / TestFlight
-
-在 **Settings → Secrets and variables → Actions** 配 5 个 secret，运行 workflow 时 `method` 选 `signed`：
-
-| Secret | 内容 |
-|---|---|
-| `BUILD_CERTIFICATE_BASE64` | 开发者证书 .p12（钥匙串访问里导出），`base64 -i cert.p12 \| pbcopy` |
-| `P12_PASSWORD` | 导出 .p12 时设的口令 |
-| `BUILD_PROVISION_PROFILE_BASE64` | 描述文件 .mobileprovision，同样 base64 |
-| `KEYCHAIN_PASSWORD` | CI 临时钥匙串的口令，随便 |
-| `DEVELOPMENT_TEAM` | Team ID（10 位） |
-
-运行时 `bundle_id` 改成描述文件对应的，`export_method` 与描述文件类型一致（development / ad-hoc / app-store）。
-
-### Android 正式签名
-
-默认用仓库里固定的 keystore（私有仓库内，CI 第一次自动生成）。上架前换成自己的：配 4 个 secret `ANDROID_KEYSTORE_BASE64`、`ANDROID_KEYSTORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`，自动改用。
-
-### 自动同步到公开下载仓库
-
-下载仓库 [my-days-releases](https://github.com/liudubin/my-days-releases) 只放产物。CI 的 `Sync to public downloads` 需要本仓库 Secret 里有一个带 `repo` 权限的 `RELEASE_TOKEN` 才会跑；没配就手动：
-
-```bash
-python3 scripts/publish.py                                   # ci-latest → latest
-SOURCE_TAG=v1.0.1 PUBLIC_TAG=v1.0.1 python3 scripts/publish.py   # 发版本
-```
 
 ## 和 Fish Pocket 宿主的差异
 
