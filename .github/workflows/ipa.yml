@@ -184,8 +184,6 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - uses: android-actions/setup-android@v3
-
       - name: 解出正式签名（配置了 secrets 时）
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' }}
         run: |
@@ -202,6 +200,15 @@ jobs:
         working-directory: android
         run: |
           set -eu
+          # runner 已预装 Android SDK（ANDROID_HOME 已设），只补缺的 platform / build-tools
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -d "$ANDROID_HOME/platforms/android-35" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+            "$SDKMANAGER" "platforms;android-35" > /dev/null
+          fi
+          if [ ! -d "$ANDROID_HOME/build-tools/35.0.0" ]; then
+            "$SDKMANAGER" "build-tools;35.0.0" > /dev/null
+          fi
           gradle wrapper --gradle-version 8.10.2 --distribution-type bin
           ./gradlew assembleRelease --no-daemon --stacktrace
 
