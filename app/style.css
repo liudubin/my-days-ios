@@ -32,8 +32,8 @@
   --danger-fill: #c8322f;
   --glass-glint: rgba(255, 255, 255, 0.6);
   --sheen: rgba(255, 255, 255, 0.5);
-  --glass-btn-top: rgba(255, 255, 255, 0.74);
-  --glass-btn-bottom: rgba(255, 255, 255, 0.5);
+  --glass-btn-top: rgba(255, 255, 255, 0.5);
+  --glass-btn-bottom: rgba(255, 255, 255, 0.28);
   --sheen-dim: rgba(255, 255, 255, 0.06);
   --sheen-tail: rgba(255, 255, 255, 0.2);
   --leaf: color-mix(in srgb, var(--tone) 70%, #1b1b3a);
@@ -63,8 +63,8 @@
     --danger: #ff7b7f;
     --glass-glint: rgba(255, 255, 255, 0.26);
     --sheen: rgba(255, 255, 255, 0.14);
-    --glass-btn-top: rgba(72, 72, 84, 0.62);
-    --glass-btn-bottom: rgba(44, 44, 54, 0.52);
+    --glass-btn-top: rgba(66, 66, 80, 0.5);
+    --glass-btn-bottom: rgba(40, 40, 52, 0.36);
     --sheen-dim: rgba(255, 255, 255, 0.03);
     --sheen-tail: rgba(255, 255, 255, 0.07);
     --leaf: color-mix(in srgb, var(--tone) 70%, #000);
@@ -453,8 +453,8 @@ h1, p { margin: 0; }
      beside it so it reads as the main thing, with the page showing through underneath. */
   background: linear-gradient(to bottom, var(--glass-btn-top), var(--glass-btn-bottom));
   color: var(--ink);
-  -webkit-backdrop-filter: blur(22px) saturate(180%) brightness(1.08);
-  backdrop-filter: blur(22px) saturate(180%) brightness(1.08);
+  -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.12);
+  backdrop-filter: blur(22px) saturate(190%) brightness(1.12);
   font-size: 17px;
   font-weight: 600;
   white-space: nowrap;
@@ -492,7 +492,7 @@ h1, p { margin: 0; }
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--glass) 76%, transparent);
+  background: linear-gradient(to bottom, var(--glass-btn-top), var(--glass-btn-bottom));
   color: var(--muted);
   -webkit-backdrop-filter: blur(var(--blur)) saturate(180%) brightness(1.06);
   backdrop-filter: blur(var(--blur)) saturate(180%) brightness(1.06);
