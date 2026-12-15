@@ -18,6 +18,7 @@
 - **到日子提醒**：当天早上 9:00 弹一条「〈日子名〉— 就是今天」。iOS 本地通知 / Android 闹钟 + 通知，重启后自动重排；权限在第一次点屏幕时才弹。
 - **液态玻璃风格**：半透明磨砂卡片随自己的日子染色，顶部有冠部高光，背景的环境光跟着当前日子变色；深色模式单独调过。
 - **6 种语言**跟随系统（简中、繁中、英、日、韩、西），**120Hz**（ProMotion），**自适应屏幕**（手机竖屏 / 窄屏 / 平板与横屏两列）。
+- **桌面小组件**：Android 长按桌面 → 小组件 → 「我的倒数日」，显示最前面的日子还有几天，列表一变就刷新；iOS 长按桌面 → 添加小组件 → 「倒数日」，添加时填名称、日期、颜色，到点零点自动更新。两种小组件点一下都打开 App。
 - 音效是 Web Audio 现场合成的，没有音频文件；跟随静音开关。
 
 ## 它是怎么做的
@@ -50,9 +51,10 @@ my-days-ios/
 │   ├── Info.plist · *.lproj/   显示名、权限文案（6 语言）、启动色、120Hz
 │   ├── Assets.xcassets/        图标（PNG 由脚本生成）· AccentColor · PaperBackground
 │   └── www/                    ← 生成物，不进仓库
+├── MyDaysWidget/               iOS 桌面小组件（WidgetKit + SwiftUI，添加时填名称/日期/颜色）
 ├── android/                    Android 壳（Gradle KTS + Kotlin）
 │   └── app/src/main/
-│       ├── java/…/MainActivity.kt · Bridge.kt · AlarmReceiver.kt · BootReceiver.kt
+│       ├── java/…/MainActivity.kt · Bridge.kt · AlarmReceiver.kt · BootReceiver.kt · WidgetProvider.kt
 │       ├── AndroidManifest.xml · res/（图标、主题、6 语言）
 │       └── assets/www/         ← 生成物，不进仓库
 ├── app/                        Mini App 源码副本（App.jsx · i18n.js · saved.js · sound.js · style.css）
