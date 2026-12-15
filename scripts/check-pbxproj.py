@@ -167,9 +167,10 @@ for fid, ref in objects.items():
 # 3. target / 阶段
 project = objects[doc["rootObject"]]
 targets = project["targets"]
-if len(targets) != 1:
-    errors.append(f"应有 1 个 target，实际 {len(targets)}")
-target = objects[targets[0]]
+by_name = {objects[t]["name"]: t for t in targets}
+if set(by_name) != {"MyDays", "MyDaysWidget"}:
+    errors.append(f"应有 MyDays 与 MyDaysWidget 两个 target，实际 {sorted(by_name)}")
+target = objects[by_name.get("MyDays", targets[0])]
 phases = [objects[p] for p in target["buildPhases"]]
 sources = objects[next(p for p in target["buildPhases"] if objects[p]["isa"] == "PBXSourcesBuildPhase")]
 resources = objects[next(p for p in target["buildPhases"] if objects[p]["isa"] == "PBXResourcesBuildPhase")]
@@ -216,6 +217,40 @@ for gid, g in groups.items():
         missing = langs - regions
         if missing:
             errors.append(f"knownRegions 缺少 {sorted(missing)}（InfoPlist.strings 已有这些语言）")
+
+# 5b. Widget extension：类型、plist、源文件、嵌入与依赖
+if "MyDaysWidget" in by_name:
+    widget = objects[by_name["MyDaysWidget"]]
+    if widget["productType"] != "com.apple.product-type.app-extension":
+        errors.append("MyDaysWidget 的 productType 应为 app-extension")
+    w_phases = [objects[p] for p in widget["buildPhases"]]
+    w_sources = next((p for p in w_phases if p["isa"] == "PBXSourcesBuildPhase"), None)
+    w_paths = {objects[objects[b]["fileRef"]]["path"] for b in (w_sources or {}).get("files", [])} if w_sources else set()
+    for name in ["MyDaysWidget.swift", "CountdownIntent.swift"]:
+        if name not in w_paths:
+            errors.append(f"{name} 没在 MyDaysWidget 的 Sources 阶段")
+    w_cfgs = [objects[c] for c in objects[widget["buildConfigurationList"]]["buildConfigurations"]]
+    for cfg in w_cfgs:
+        plist = cfg["buildSettings"].get("INFOPLIST_FILE", "")
+        if not os.path.exists(os.path.join(ROOT, plist)):
+            errors.append(f"MyDaysWidget {cfg['name']}: INFOPLIST_FILE 不存在 {plist}")
+        if cfg["buildSettings"].get("SKIP_INSTALL") != "1":
+            errors.append(f"MyDaysWidget {cfg['name']}: SKIP_INSTALL 应为 YES")
+    import plistlib as _pl
+    w_info = _pl.load(open(os.path.join(ROOT, w_cfgs[0]["buildSettings"]["INFOPLIST_FILE"]), "rb"))
+    if w_info.get("NSExtension", {}).get("NSExtensionPointIdentifier") != "com.apple.widgetkit-extension":
+        errors.append("MyDaysWidget Info.plist 的 NSExtensionPointIdentifier 应为 com.apple.widgetkit-extension")
+    # app 侧：Embed App Extensions 阶段包含 .appex，且依赖 widget
+    embeds = [p for p in phases if p["isa"] == "PBXCopyFilesBuildPhase" and str(p.get("dstSubfolderSpec")) == "13"]
+    if not embeds:
+        errors.append("MyDays 缺 Embed App Extensions（PBXCopyFilesBuildPhase, dstSubfolderSpec 13）")
+    else:
+        embedded = {objects[objects[b]["fileRef"]].get("path") for b in embeds[0]["files"]}
+        if "MyDaysWidget.appex" not in embedded:
+            errors.append(f"Embed App Extensions 里没有 MyDaysWidget.appex（有 {embedded}）")
+    deps = [objects[d] for d in target.get("dependencies", [])]
+    if not any(objects[d["target"]]["name"] == "MyDaysWidget" for d in deps if d["isa"] == "PBXTargetDependency"):
+        errors.append("MyDays 没有依赖 MyDaysWidget")
 
 # 6. Info.plist 与 Swift 用到的权限键
 import plistlib

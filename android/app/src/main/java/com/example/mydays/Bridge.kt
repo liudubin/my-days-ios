@@ -127,6 +127,7 @@ class Bridge(private val activity: Activity) {
         val key = args.optString(0)
         val value = args.opt(1) ?: JSONObject.NULL
         prefs.edit().putString("$PREFIX$key", encode(value)).apply()
+        if (key == "days.v1") WidgetProvider.update(activity) // 桌面小组件跟着列表变
         resolve(id, JSONObject.NULL)
     }
 

@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Mis días</string>
+    <string name="widget_description">El día más cercano y cuántos faltan</string>
+    <string name="widget_today">Hoy</string>
+    <string name="widget_empty_title">Aún no hay días</string>
+    <string name="widget_empty_hint">Abre la app para añadir uno</string>
+    <plurals name="widget_days_ahead">
+        <item quantity="one">Queda %d día</item>
+        <item quantity="other">Quedan %d días</item>
+    </plurals>
+    <plurals name="widget_days_ago">
+        <item quantity="one">Hace %d día</item>
+        <item quantity="other">Hace %d días</item>
+    </plurals>
 </resources>

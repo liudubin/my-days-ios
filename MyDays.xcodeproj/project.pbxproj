@@ -9,6 +9,7 @@
 			isa = PBXGroup;
 			children = (
 				38A007151ABE87CC01A5B6E9,
+				D1FC3980C62A8D20F6C0FFF0,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -17,6 +18,13 @@
 			isa = PBXBuildFile;
 			fileRef = 26A76CAD38B9CA043ED0103B;
 		};
+		0DD22CB6C2E8E29B0AF6C12D = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0;
+			proxyType = 1;
+			remoteGlobalIDString = FAD79F600E79F84B420BD567;
+			remoteInfo = MyDaysWidget;
+		};
 		0E8A3AD980EC179856012B7E = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = ACEA347C8CDD29A012FDEB0F;
@@ -24,15 +32,23 @@
 				1CDF2F71A52B082132B04DFF,
 				CF5BDB0BEAFE176F9629192A,
 				C02F1309AF4906C92F1EAD44,
+				F0AB04EE052351C80F3286E9,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				D4A9F4575995553F848634DB,
 			);
 			name = MyDays;
 			productName = MyDays;
 			productReference = 38A007151ABE87CC01A5B6E9;
 			productType = com.apple.product-type.application;
+		};
+		18FA055BCEE92D3778457FBD = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = CountdownIntent.swift;
+			sourceTree = "<group>";
 		};
 		1C87FD8DBA6F969D89DFA2AA = {
 			isa = PBXFileReference;
@@ -78,6 +94,13 @@
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
 			name = Debug;
+		};
+		23120BCE61A9E306110DC024 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
 		};
 		26A76CAD38B9CA043ED0103B = {
 			isa = PBXFileReference;
@@ -125,11 +148,49 @@
 			isa = PBXBuildFile;
 			fileRef = 980AD03DEFA2CCD5311B8460;
 		};
+		4AC50E2F733D3A4E2854EDE5 = {
+			isa = PBXBuildFile;
+			fileRef = 8B943BB5551D2B7934A87BF4;
+		};
+		4B6BE2DA7EACB4131BF9096D = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F4B7E5BA8E58CF01A465BB80,
+				4EB605AD2E4EE7316ACCD6DD,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		4BE435CBFF331D86C121EEE5 = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
 			path = App.swift;
 			sourceTree = "<group>";
+		};
+		4EB605AD2E4EE7316ACCD6DD = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				SKIP_INSTALL = 1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.mydays.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				INFOPLIST_FILE = MyDaysWidget/Info.plist;
+				GENERATE_INFOPLIST_FILE = 0;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 1.0.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				SWIFT_EMIT_LOC_STRINGS = 1;
+				SWIFT_VERSION = 5.0;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
 		};
 		517031A837BA474CBE95699D = {
 			isa = PBXFileReference;
@@ -144,9 +205,24 @@
 			path = Bridge.swift;
 			sourceTree = "<group>";
 		};
+		63CE7886BFE0F651D1CD249B = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4AC50E2F733D3A4E2854EDE5,
+				E751F29D34E03EA89F3B3FCC,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		664D9EC20B8AE0F716BA0782 = {
 			isa = PBXBuildFile;
 			fileRef = F3EAA33C3B0DD58D2683F038;
+		};
+		69A9EFC0B67E08D829EA5B32 = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = Info.plist;
+			sourceTree = "<group>";
 		};
 		8181ED626119F45E50A2C126 = {
 			isa = PBXFileReference;
@@ -184,6 +260,12 @@
 				ONLY_ACTIVE_ARCH = 1;
 			};
 			name = Debug;
+		};
+		8B943BB5551D2B7934A87BF4 = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = MyDaysWidget.swift;
+			sourceTree = "<group>";
 		};
 		959134B361DD7E21ADEA3164 = {
 			isa = XCBuildConfiguration;
@@ -223,6 +305,9 @@
 					0E8A3AD980EC179856012B7E = {
 						CreatedOnToolsVersion = 15.0;
 					};
+					FAD79F600E79F84B420BD567 = {
+						CreatedOnToolsVersion = 15.0;
+					};
 				};
 			};
 			buildConfigurationList = EF518AB9E379FA8088ED7FA6;
@@ -244,6 +329,7 @@
 			projectRoot = "";
 			targets = (
 				0E8A3AD980EC179856012B7E,
+				FAD79F600E79F84B420BD567,
 			);
 		};
 		A0EC38A4FF83B02B35FBE375 = {
@@ -318,6 +404,13 @@
 			path = Assets.xcassets;
 			sourceTree = "<group>";
 		};
+		B47405A05EA438C6AC43B8A7 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		B475BA167424402FC4C78738 = {
 			isa = PBXBuildFile;
 			fileRef = 5CC04CECDEBC595AC2B0D08B;
@@ -363,6 +456,28 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D1FC3980C62A8D20F6C0FFF0 = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.app-extension;
+			includeInIndex = 0;
+			path = MyDaysWidget.appex;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+		D45CB4A487390B4D06F7B760 = {
+			isa = PBXGroup;
+			children = (
+				8B943BB5551D2B7934A87BF4,
+				18FA055BCEE92D3778457FBD,
+				69A9EFC0B67E08D829EA5B32,
+			);
+			path = MyDaysWidget;
+			sourceTree = "<group>";
+		};
+		D4A9F4575995553F848634DB = {
+			isa = PBXTargetDependency;
+			target = FAD79F600E79F84B420BD567;
+			targetProxy = 0DD22CB6C2E8E29B0AF6C12D;
+		};
 		DB1CF57E1190A76A17F36064 = {
 			isa = PBXFileReference;
 			lastKnownFileType = text.plist.strings;
@@ -370,12 +485,21 @@
 			sourceTree = "<group>";
 			name = ko;
 		};
+		DB7831A83CEBCB08CA30E3F1 = {
+			isa = PBXBuildFile;
+			fileRef = D1FC3980C62A8D20F6C0FFF0;
+		};
 		DF891E785808226D241F246E = {
 			isa = PBXGroup;
 			children = (
 				ADCF10F76EBF2A74473E9DC4,
+				D45CB4A487390B4D06F7B760,
 			);
 			sourceTree = "<group>";
+		};
+		E751F29D34E03EA89F3B3FCC = {
+			isa = PBXBuildFile;
+			fileRef = 18FA055BCEE92D3778457FBD;
 		};
 		ED2F3B048716C9DC7573911C = {
 			isa = PBXGroup;
@@ -396,11 +520,47 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		F0AB04EE052351C80F3286E9 = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				DB7831A83CEBCB08CA30E3F1,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		F3EAA33C3B0DD58D2683F038 = {
 			isa = PBXFileReference;
 			lastKnownFileType = folder;
 			path = www;
 			sourceTree = "<group>";
+		};
+		F4B7E5BA8E58CF01A465BB80 = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				SKIP_INSTALL = 1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.mydays.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				INFOPLIST_FILE = MyDaysWidget/Info.plist;
+				GENERATE_INFOPLIST_FILE = 0;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				MARKETING_VERSION = 1.0.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				SWIFT_EMIT_LOC_STRINGS = 1;
+				SWIFT_VERSION = 5.0;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
 		};
 		F9A99F79CCDDB4B898FE1949 = {
 			isa = PBXFileReference;
@@ -408,6 +568,23 @@
 			name = EventKitUI.framework;
 			path = System/Library/Frameworks/EventKitUI.framework;
 			sourceTree = SDKROOT;
+		};
+		FAD79F600E79F84B420BD567 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4B6BE2DA7EACB4131BF9096D;
+			buildPhases = (
+				63CE7886BFE0F651D1CD249B,
+				23120BCE61A9E306110DC024,
+				B47405A05EA438C6AC43B8A7,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MyDaysWidget;
+			productName = MyDaysWidget;
+			productReference = D1FC3980C62A8D20F6C0FFF0;
+			productType = com.apple.product-type.app-extension;
 		};
 		FB90684E69A6C96ED866993E = {
 			isa = PBXBuildFile;

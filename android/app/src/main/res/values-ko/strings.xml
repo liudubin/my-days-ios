@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">나의 디데이</string>
+    <string name="widget_description">가장 가까운 날까지 남은 날</string>
+    <string name="widget_today">오늘</string>
+    <string name="widget_empty_title">아직 날짜가 없어요</string>
+    <string name="widget_empty_hint">앱에서 추가하세요</string>
+    <plurals name="widget_days_ahead">
+        <item quantity="one">%d일 남음</item>
+        <item quantity="other">%d일 남음</item>
+    </plurals>
+    <plurals name="widget_days_ago">
+        <item quantity="one">%d일 전</item>
+        <item quantity="other">%d일 전</item>
+    </plurals>
 </resources>

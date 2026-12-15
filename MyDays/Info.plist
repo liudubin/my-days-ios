@@ -20,6 +20,17 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.example.mydays</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>mydays</string>
+			</array>
+		</dict>
+	</array>
 	<!-- ProMotion：iOS 15 起 iPhone 上默认把帧率压到 60Hz，打开这个才允许跑到 120Hz。
 	     静止时系统仍会自动降刷新率省电，只影响滚动和动画期间。 -->
 	<key>CADisableMinimumFrameDurationOnPhone</key>

@@ -131,7 +131,7 @@ objects[group_frameworks] = {
 group_products = uid("group:products")
 objects[group_products] = {
     "isa": "PBXGroup",
-    "children": [ref_product],
+    "children": [ref_product, uid("widget-product")],
     "name": "Products",
     "sourceTree": "<group>",
 }
@@ -148,7 +148,7 @@ objects[group_main] = {
 group_root = uid("group:root")
 objects[group_root] = {
     "isa": "PBXGroup",
-    "children": [group_main],
+    "children": [group_main, uid("group:widget")],
     "sourceTree": "<group>",
 }
 
@@ -229,14 +229,94 @@ cfg_target_release = config("target:Release", "Release", target_release)
 objects[uid("list:project")] = {"isa": "XCConfigurationList", "buildConfigurations": [cfg_project_debug, cfg_project_release], "defaultConfigurationIsVisible": 0, "defaultConfigurationName": "Release"}
 objects[uid("list:target")] = {"isa": "XCConfigurationList", "buildConfigurations": [cfg_target_debug, cfg_target_release], "defaultConfigurationIsVisible": 0, "defaultConfigurationName": "Release"}
 
+# ---- widget extension（桌面小组件），作为 app 的 PlugIns 嵌进去
+WIDGET_SWIFT = ["MyDaysWidget.swift", "CountdownIntent.swift"]
+# 文件 path 相对于 MyDaysWidget 组；INFOPLIST_FILE 相对于工程根，两者写法不同
+ref_widget_swift = {f: file_ref("widget-swift:" + f, f, "sourcecode.swift") for f in WIDGET_SWIFT}
+ref_widget_plist = file_ref("widget-plist", "Info.plist", "text.plist.xml")
+ref_widget_product = uid("widget-product")
+objects[ref_widget_product] = {
+    "isa": "PBXFileReference",
+    "explicitFileType": "wrapper.app-extension",
+    "includeInIndex": 0,
+    "path": "MyDaysWidget.appex",
+    "sourceTree": "BUILT_PRODUCTS_DIR",
+}
+bf_widget_swift = {f: build_file("widget-swift:" + f, ref_widget_swift[f]) for f in WIDGET_SWIFT}
+bf_widget_embed = build_file("widget-embed", ref_widget_product)
+objects[uid("group:widget")] = {
+    "isa": "PBXGroup",
+    "children": [ref_widget_swift[f] for f in WIDGET_SWIFT] + [ref_widget_plist],
+    "path": "MyDaysWidget",
+    "sourceTree": "<group>",
+}
+objects[uid("phase:widget-sources")] = {"isa": "PBXSourcesBuildPhase", "buildActionMask": 2147483647, "files": list(bf_widget_swift.values()), "runOnlyForDeploymentPostprocessing": 0}
+objects[uid("phase:widget-frameworks")] = {"isa": "PBXFrameworksBuildPhase", "buildActionMask": 2147483647, "files": [], "runOnlyForDeploymentPostprocessing": 0}
+objects[uid("phase:widget-resources")] = {"isa": "PBXResourcesBuildPhase", "buildActionMask": 2147483647, "files": [], "runOnlyForDeploymentPostprocessing": 0}
+widget_common = {
+    "SKIP_INSTALL": True,
+    "PRODUCT_BUNDLE_IDENTIFIER": "com.example.mydays.widget",
+    "PRODUCT_NAME": "$(TARGET_NAME)",
+    "INFOPLIST_FILE": "MyDaysWidget/Info.plist",
+    "GENERATE_INFOPLIST_FILE": False,
+    "CODE_SIGN_STYLE": "Automatic",
+    "CURRENT_PROJECT_VERSION": 1,
+    "MARKETING_VERSION": "1.0.0",
+    "IPHONEOS_DEPLOYMENT_TARGET": "17.0",
+    "TARGETED_DEVICE_FAMILY": "1,2",
+    "LD_RUNPATH_SEARCH_PATHS": ["$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks"],
+    "SWIFT_EMIT_LOC_STRINGS": True,
+    "SWIFT_VERSION": "5.0",
+}
+cfg_widget_debug = config("widget:Debug", "Debug", dict(widget_common, **{
+    "SWIFT_ACTIVE_COMPILATION_CONDITIONS": "DEBUG $(inherited)",
+    "SWIFT_OPTIMIZATION_LEVEL": "-Onone",
+}))
+cfg_widget_release = config("widget:Release", "Release", dict(widget_common, **{
+    "SWIFT_COMPILATION_MODE": "wholemodule",
+    "SWIFT_OPTIMIZATION_LEVEL": "-O",
+}))
+objects[uid("list:widget")] = {"isa": "XCConfigurationList", "buildConfigurations": [cfg_widget_debug, cfg_widget_release], "defaultConfigurationIsVisible": 0, "defaultConfigurationName": "Release"}
+widget_target = uid("widget-target")
+objects[widget_target] = {
+    "isa": "PBXNativeTarget",
+    "buildConfigurationList": uid("list:widget"),
+    "buildPhases": [uid("phase:widget-sources"), uid("phase:widget-frameworks"), uid("phase:widget-resources")],
+    "buildRules": [],
+    "dependencies": [],
+    "name": "MyDaysWidget",
+    "productName": "MyDaysWidget",
+    "productReference": ref_widget_product,
+    "productType": "com.apple.product-type.app-extension",
+}
+# app 侧：把 .appex 拷进 PlugIns，并依赖 widget target
+objects[uid("phase:embed")] = {
+    "isa": "PBXCopyFilesBuildPhase",
+    "buildActionMask": 2147483647,
+    "dstPath": "",
+    "dstSubfolderSpec": 13,
+    "files": [bf_widget_embed],
+    "name": "Embed App Extensions",
+    "runOnlyForDeploymentPostprocessing": 0,
+}
+project_id = uid("project")
+objects[uid("proxy:widget")] = {
+    "isa": "PBXContainerItemProxy",
+    "containerPortal": project_id,
+    "proxyType": 1,
+    "remoteGlobalIDString": widget_target,
+    "remoteInfo": "MyDaysWidget",
+}
+objects[uid("dep:widget")] = {"isa": "PBXTargetDependency", "target": widget_target, "targetProxy": uid("proxy:widget")}
+
 # target
 target_id = uid("target")
 objects[target_id] = {
     "isa": "PBXNativeTarget",
     "buildConfigurationList": uid("list:target"),
-    "buildPhases": [phase_sources, phase_frameworks, phase_resources],
+    "buildPhases": [phase_sources, phase_frameworks, phase_resources, uid("phase:embed")],
     "buildRules": [],
-    "dependencies": [],
+    "dependencies": [uid("dep:widget")],
     "name": "MyDays",
     "productName": "MyDays",
     "productReference": ref_product,
@@ -244,13 +324,12 @@ objects[target_id] = {
 }
 
 # project
-project_id = uid("project")
 objects[project_id] = {
     "isa": "PBXProject",
     "attributes": {
         "BuildIndependentTargetsInParallel": True,
         "LastUpgradeCheck": 1500,
-        "TargetAttributes": {target_id: {"CreatedOnToolsVersion": "15.0"}},
+        "TargetAttributes": {target_id: {"CreatedOnToolsVersion": "15.0"}, widget_target: {"CreatedOnToolsVersion": "15.0"}},
     },
     "buildConfigurationList": uid("list:project"),
     "compatibilityVersion": "Xcode 14.0",
@@ -261,7 +340,7 @@ objects[project_id] = {
     "productRefGroup": group_products,
     "projectDirPath": "",
     "projectRoot": "",
-    "targets": [target_id],
+    "targets": [target_id, widget_target],
 }
 
 # ---------------------------------------------------------------- 输出

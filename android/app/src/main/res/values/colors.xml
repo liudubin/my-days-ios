@@ -2,4 +2,7 @@
 <!-- Mini App style.css 的 paper 变量：启动瞬间与 WebView 背景同色，不白闪 -->
 <resources>
     <color name="paper">#F3F2EF</color>
+    <color name="ink">#17171A</color>
+    <color name="muted">#696970</color>
+    <color name="widget_rim">#1A17171A</color>
 </resources>

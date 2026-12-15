@@ -1,4 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">我的倒数日</string>
+    <string name="widget_description">最前面的日子，还有几天</string>
+    <string name="widget_label">倒数日</string>
+    <string name="widget_today">就是今天</string>
+    <string name="widget_empty_title">还没有日子</string>
+    <string name="widget_empty_hint">打开 App 添加一个</string>
+    <plurals name="widget_days_ahead">
+        <item quantity="one">还有 %d 天</item>
+        <item quantity="other">还有 %d 天</item>
+    </plurals>
+    <plurals name="widget_days_ago">
+        <item quantity="one">%d 天前</item>
+        <item quantity="other">%d 天前</item>
+    </plurals>
 </resources>

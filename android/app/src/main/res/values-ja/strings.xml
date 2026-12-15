@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">マイカウントダウン</string>
+    <string name="widget_description">一番近い日まであと何日</string>
+    <string name="widget_today">今日</string>
+    <string name="widget_empty_title">まだ日付がありません</string>
+    <string name="widget_empty_hint">アプリを開いて追加</string>
+    <plurals name="widget_days_ahead">
+        <item quantity="one">あと %d 日</item>
+        <item quantity="other">あと %d 日</item>
+    </plurals>
+    <plurals name="widget_days_ago">
+        <item quantity="one">%d 日前</item>
+        <item quantity="other">%d 日前</item>
+    </plurals>
 </resources>

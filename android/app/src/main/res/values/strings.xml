@@ -1,4 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">My Days</string>
+    <string name="widget_description">The day in front, with its count</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_empty_title">No days yet</string>
+    <string name="widget_empty_hint">Open the app to add one</string>
+    <plurals name="widget_days_ahead">
+        <item quantity="one">%d day to go</item>
+        <item quantity="other">%d days to go</item>
+    </plurals>
+    <plurals name="widget_days_ago">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
 </resources>
