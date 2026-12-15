@@ -9,9 +9,10 @@ struct CountdownIntent: WidgetConfigurationIntent {
     @Parameter(title: "名称", default: "新年")
     var title: String
 
-    // 添加小组件时必须选一天（iOS 17 的 Date 参数带默认值的写法在 iOS 18 才有）
-    @Parameter(title: "日期")
-    var date: Date
+    // 日期用 yyyy-MM-dd 的文本存：iOS 17 的 Date 类型参数要么没默认值、要么写法在 iOS 18 才有，
+    // 而没默认值时系统解析配置一旦失败小组件就一直停在占位图（有底色没字）。文本加默认值最稳。
+    @Parameter(title: "日期（2027-01-01 这样写）", default: "2027-01-01")
+    var date: String
 
     @Parameter(title: "颜色", default: .blue)
     var tone: Tone

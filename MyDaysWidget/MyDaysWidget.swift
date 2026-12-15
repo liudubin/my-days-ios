@@ -15,7 +15,7 @@ struct DayEntry: TimelineEntry {
 
 struct Provider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> DayEntry {
-        DayEntry(date: .now, title: "新年", target: Provider.jan1(), tone: .blue)
+        DayEntry(date: .now, title: "新年", target: Provider.target("2027-01-01"), tone: CountdownIntent.Tone.blue.color)
     }
 
     func snapshot(for intent: CountdownIntent, in context: Context) async -> DayEntry {
@@ -30,16 +30,27 @@ struct Provider: AppIntentTimelineProvider {
     }
 
     static func entry(for intent: CountdownIntent, at date: Date) -> DayEntry {
-        DayEntry(date: date, title: intent.title, target: intent.date, tone: intent.tone.color)
+        DayEntry(date: date, title: intent.title.isEmpty ? "新年" : intent.title, target: Provider.target(intent.date), tone: intent.tone.color)
     }
 
-    private static func jan1() -> Date {
+    private static let formatter: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
+    /// 把用户写的日期读出来；写得不像日期就当明年元旦，别让小组件空着。
+    static func target(_ text: String) -> Date {
+        if let date = formatter.date(from: text.trimmingCharacters(in: .whitespaces)) { return date }
         var components = DateComponents()
         components.year = Calendar.current.component(.year, from: .now) + 1
         components.month = 1
         components.day = 1
         return Calendar.current.date(from: components) ?? .now
     }
+
 }
 
 struct CountdownView: View {
