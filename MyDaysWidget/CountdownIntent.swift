@@ -9,7 +9,8 @@ struct CountdownIntent: WidgetConfigurationIntent {
     @Parameter(title: "名称", default: "新年")
     var title: String
 
-    @Parameter(title: "日期", default: Date.now)
+    // Date 的默认值在 iOS 17 叫 defaultValue（带 displayStyle），iOS 18 才是 default
+    @Parameter(title: "日期", defaultValue: Date.now, displayStyle: .compact)
     var date: Date
 
     @Parameter(title: "颜色", default: .blue)
