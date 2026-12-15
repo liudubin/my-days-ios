@@ -27,7 +27,7 @@ class WidgetProvider : AppWidgetProvider() {
         fun update(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(android.content.ComponentName(context, WidgetProvider::class.java))
-            if (ids.isNotEmpty()) onUpdate(context, manager, ids)
+            if (ids.isNotEmpty()) WidgetProvider().onUpdate(context, manager, ids) // onUpdate 是实例方法，provider 无状态，新建一个即可
         }
 
         private fun startOfDay(time: Long): Long = Calendar.getInstance().apply {

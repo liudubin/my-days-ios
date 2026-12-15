@@ -2,7 +2,6 @@
 <resources>
     <string name="app_name">我的倒数日</string>
     <string name="widget_description">最前面的日子，还有几天</string>
-    <string name="widget_label">倒数日</string>
     <string name="widget_today">就是今天</string>
     <string name="widget_empty_title">还没有日子</string>
     <string name="widget_empty_hint">打开 App 添加一个</string>
