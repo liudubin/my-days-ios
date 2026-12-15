@@ -46,34 +46,33 @@ struct CountdownView: View {
     @Environment(\.widgetFamily) private var family
     let entry: DayEntry
 
-    /// 两个颜色按比例混（Color.mix 要 iOS 18）。
-    private static func mix(_ a: Color, with b: Color, by t: Double) -> Color {
-        var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
-        var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
-        UIColor(a).getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
-        UIColor(b).getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
-        return Color(red: Double(r1 + (r2 - r1) * t), green: Double(g1 + (g2 - g1) * t), blue: Double(b1 + (b2 - b1) * t))
-    }
-
     private var calendar: Calendar { Calendar.current }
 
-    /// 与 Mini App 的 offset() 同义：今天以后为正，以前为负，当天为 0。
+    /// 与 Mini App 的 offset() 同义：今天以后为正，以前为负，当天为 0。算不出来就当 0，不让一个坏日期把小组件弄空。
     private var days: Int {
         let from = calendar.startOfDay(for: entry.date)
         let to = calendar.startOfDay(for: entry.target)
-        return Int(((to.timeIntervalSince(from)) / 86_400).rounded())
+        let raw = to.timeIntervalSince(from) / 86_400
+        guard raw.isFinite, raw.magnitude < 10_000_000 else { return 0 }
+        return Int(raw.rounded())
+    }
+
+    private var number: String {
+        let n = abs(days)
+        return n > 99_999 ? "很久" : "\(n)"
     }
 
     var body: some View {
         switch family {
         case .accessoryInline:
-            Text("\(entry.title) \(inlineCount)")
+            Text("\(entry.title) · \(inlineCount)")
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.title).font(.headline).lineLimit(1)
-                Text(bigNumber).font(.system(.title, design: .rounded, weight: .heavy)).minimumScaleFactor(0.6).lineLimit(1)
-                Text(lead).font(.caption).foregroundStyle(.secondary)
+                Text(entry.title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
+                Text(days == 0 ? "就是今天" : "\(number) 天").font(.system(.title, design: .rounded, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6)
+                Text(days == 0 ? "" : (days > 0 ? "还有" : "已经")).font(.caption).foregroundStyle(.secondary)
             }
+            .containerBackground(for: .widget) { Color.clear }
         default:
             card
         }
@@ -82,58 +81,62 @@ struct CountdownView: View {
     private var inlineCount: String {
         switch days {
         case 0: "就是今天"
-        case 1...: "还有 \(days) 天"
-        default: "\(-days) 天前"
+        case 1...: "还有 \(number) 天"
+        default: "\(number) 天前"
         }
     }
 
-    private var lead: String {
-        switch days {
-        case 0: "就是今天"
-        case 1...: "还有"
-        default: "已经"
-        }
-    }
-
-    private var bigNumber: String { days == 0 ? "今天" : "\(abs(days)) 天" }
-
-    /// 和 App 里的主卡同一套渐变：日子颜色，顶部亮、底部暗。
+    /// 和 App 里的主卡同一套渐变：日子颜色，顶部亮、底部暗。背景走 containerBackground（iOS 17 起的标准写法，
+    /// 也是 iOS 26 液态玻璃认的那一种）；文字逐个写白色，不靠样式往下传。
     private var card: some View {
         let tone = entry.tone
-        return ZStack(alignment: .topLeading) {
-            LinearGradient(
-                colors: [Self.mix(tone, with: .white, by: 0.18), tone, Self.mix(tone, with: Color(red: 0.07, green: 0.02, blue: 0.23), by: 0.22)],
-                startPoint: .topLeading, endPoint: .bottomTrailing
-            )
-            VStack(alignment: .leading, spacing: 0) {
-                Text(entry.title)
-                    .font(.system(.headline, design: .rounded, weight: .bold))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
-                Spacer(minLength: 0)
-                if days == 0 {
-                    Text("就是今天")
-                        .font(.system(.title2, design: .rounded, weight: .heavy))
+        let dark = Color(red: 0.07, green: 0.02, blue: 0.23)
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(entry.title)
+                .font(.system(.headline, design: .rounded, weight: .bold))
+                .foregroundColor(.white)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+            if days == 0 {
+                Text("就是今天")
+                    .font(.system(family == .systemLarge ? .largeTitle : .title2, design: .rounded, weight: .heavy))
+                    .foregroundColor(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            } else {
+                Text(days > 0 ? "还有" : "已经")
+                    .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                    .foregroundColor(Color.white.opacity(0.9))
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(number)
+                        .font(.system(size: family == .systemLarge ? 84 : family == .systemMedium ? 60 : 52, weight: .heavy, design: .rounded))
+                        .foregroundColor(.white)
                         .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                } else {
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text("\(abs(days))")
-                            .font(.system(size: 52, weight: .heavy, design: .rounded))
-                            .minimumScaleFactor(0.5)
-                            .lineLimit(1)
-                        Text("天")
-                            .font(.system(.title3, design: .rounded, weight: .bold))
-                    }
-                    Text(days > 0 ? "还有" : "已经")
-                        .font(.subheadline.weight(.semibold))
+                        .minimumScaleFactor(0.5)
+                    Text("天")
+                        .font(.system(.title3, design: .rounded, weight: .bold))
+                        .foregroundColor(Color.white.opacity(0.9))
                 }
             }
-            .foregroundStyle(.white)
-            .padding(14)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .containerBackground(for: .widget) {
+            LinearGradient(
+                colors: [Self.mix(tone, with: .white, by: 0.18), tone, Self.mix(tone, with: dark, by: 0.22)],
+                startPoint: .topLeading, endPoint: .bottomTrailing
+            )
         }
         .widgetURL(URL(string: "mydays://open"))
+    }
+
+    /// 两个颜色按比例混（Color.mix 要 iOS 18）。
+    private static func mix(_ a: Color, with b: Color, by t: Double) -> Color {
+        var r1: CGFloat = 0, g1: CGFloat = 0, b1: CGFloat = 0, a1: CGFloat = 0
+        var r2: CGFloat = 0, g2: CGFloat = 0, b2: CGFloat = 0, a2: CGFloat = 0
+        UIColor(a).getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
+        UIColor(b).getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
+        return Color(red: Double(r1 + (r2 - r1) * t), green: Double(g1 + (g2 - g1) * t), blue: Double(b1 + (b2 - b1) * t))
     }
 }
 
@@ -144,8 +147,7 @@ struct CountdownWidget: Widget {
         }
         .configurationDisplayName("倒数日")
         .description("离重要的日子还有几天")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
-        .contentMarginsDisabled()
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular, .accessoryInline])
     }
 }
 
